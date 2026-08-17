@@ -1,67 +1,49 @@
 # Teigi
 
-An efficient desktop media format conversion tool (Flutter).
+A desktop media format conversion tool (Flutter + FFmpeg).
 
 ## Features
 
-- No preset format limits; supports custom target format (configuration can be saved as a quick format)
-- Full queue management: batch import, drag-and-drop import, per-file or batch target format specification
-- Real-time progress, remaining-time estimate, multi-concurrency, GPU acceleration (hardware encoder auto-detection)
-- Configuration items shown dynamically based on the target format
-- Material You design with adaptive windows (compact, medium, and wide layouts)
-- Multilingual: Simplified Chinese / Japanese / English
+- Drag in files; recommended target format; batch selection and configuration
+- Queue: progress, speed, ETA, retry, clear completed
+- Custom target extension for any format; can be saved as a preset
+- Material 3 adaptive layout (compact, medium, wide)
+- Simplified Chinese / Japanese / English
 
-## Tech stack
-
-| Category | Technology |
-|------|------|
-| Framework | Flutter 3.22+ (desktop-first) |
-| State management | Riverpod 2.x |
-| Routing | go_router |
-| File picker | file_picker / desktop_drop |
-| Persistence | shared_preferences |
-| Conversion core | ffmpeg (system PATH or custom path) |
-
-## Requirements
+## Environment
 
 - Flutter SDK (stable)
-- Windows: Visual Studio 2022 (with C++ desktop workload)
-- ffmpeg (findable via `where ffmpeg`, or specify the path in settings)
-- Windows developer mode (plugin builds require symlink support)
+- Windows: Visual Studio 2022 (C++ desktop workload)
+- ffmpeg (in PATH, or in the install directory `data/ffmpeg`, or specified in settings)
 
 ## Development
 
 ```bash
 flutter pub get
-flutter test       # run all unit and widget tests
-flutter build windows --debug
-```
-
-## Project structure
-
-```
-lib/
-├── main.dart               # entry (window initialization + settings loading)
-├── app.dart                # root widget + routing
-├── core/
-│   ├── ffmpeg/             # detection, command-line construction, progress parsing, hardware acceleration
-│   ├── models/             # task/option/format/settings models
-│   └── utils/              # output file naming
-├── features/
-│   ├── home/               # main screen (adaptive layout)
-│   ├── queue/              # queue panel
-│   ├── settings/           # settings page + about page
-│   └── format_config/      # format selection and transcoding configuration
-├── i18n/                   # localization (zh / ja / en)
-├── providers/              # Riverpod state (settings/queue/engine/ffmpeg/quick formats)
-├── theme/                  # Material 3 theme
-└── widgets/                # common components
-```
-
-## Tests
-
-```bash
 flutter test
+flutter build windows --release
 ```
 
-Covers: progress parsing, queue state transitions, file naming, app smoke tests, settings page navigation.
+## Distribution
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build_dist.ps1
+```
+
+Artifacts are in `build/outputdir/`:
+
+| File | Description |
+|------|------|
+| `windows-{x64,arm64}-release.zip` | App only |
+| `windows-{x64,arm64}-ffmpeg-release.zip` | App + ffmpeg in the build machine's PATH |
+| `windows-{x64,arm64}-installer.exe` | Inno Setup installer (can omit / embed / download ffmpeg at install time) |
+
+To build a single architecture:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build_dist.ps1 -Arch x64
+```
+
+The installer requires [Inno Setup](https://jrsoftware.org/isinfo.php) installed locally.
+
+The current Flutter `flutter build windows` **does not have** `--target-platform` and only compiles for the local CPU: on an x64 computer it produces x64 artifacts, on an ARM64 computer it produces arm64 artifacts. To produce the other architecture, run the script again on a Windows machine (or CI runner) of that architecture.
