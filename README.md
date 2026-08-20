@@ -1,28 +1,46 @@
 # Teigi
 
-A desktop media format conversion tool (Flutter + FFmpeg).
+A cross-platform media format conversion tool (Flutter + FFmpeg), supporting desktop (Windows / macOS / Linux) and Android.
 
 ## Features
 
-- Drag in files; recommended target format; batch selection and configuration
+- Drag in files / pick files / system share (Android Share Sheet); recommended target format; batch selection and configuration
 - Queue: progress, speed, ETA, retry, clear completed
 - Custom target extension for any format; can be saved as a preset
-- Material 3 adaptive layout (compact, medium, wide)
+- Material 3 adaptive layout (compact phone / medium tablet / wide desktop)
+- Android foreground service for background transcoding and notification-bar real-time progress control (supports direct cancel)
 - Simplified Chinese / Japanese / English
 
 ## Environment
 
-- Flutter SDK (stable)
-- Windows: Visual Studio 2022 (C++ desktop workload)
-- ffmpeg (in PATH, or in the install directory `data/ffmpeg`, or specified in settings)
+- Flutter SDK (stable, Dart SDK ^3.12.2)
+- Windows: Visual Studio 2022 (C++ desktop workload) + ffmpeg (in PATH, or in the install directory `data/ffmpeg`, or specified in settings)
+- Android: JDK 17, Android SDK (minSdkVersion 24, i.e. Android 7.0+)
 
-## Development
+## Development and build
+
+### Desktop
 
 ```bash
 flutter pub get
 flutter test
 flutter build windows --release
 ```
+
+### Android
+
+```bash
+# Debug build
+flutter build apk --debug
+
+# Release build (split artifacts per ABI recommended)
+flutter build apk --release --split-per-abi
+```
+
+Build artifacts are in `build/app/outputs/flutter-apk/`:
+- `app-arm64-v8a-release.apk` (mainstream 64-bit phones)
+- `app-armeabi-v7a-release.apk` (older 32-bit devices)
+- `app-x86_64-release.apk` (emulators / 64-bit x86 tablets)
 
 ## Distribution
 
