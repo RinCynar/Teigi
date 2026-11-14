@@ -65,3 +65,13 @@ powershell -ExecutionPolicy Bypass -File tools/build_dist.ps1 -Arch x64
 The installer requires [Inno Setup](https://jrsoftware.org/isinfo.php) installed locally.
 
 The current Flutter `flutter build windows` **does not have** `--target-platform` and only compiles for the local CPU: on an x64 computer it produces x64 artifacts, on an ARM64 computer it produces arm64 artifacts. To produce the other architecture, run the script again on a Windows machine (or CI runner) of that architecture.
+
+## Devices not supported by official builds
+
+Android: official builds only run on devices that pass Google security certification.
+
+Windows: the official builds of this software do not support Huawei devices. If you need to use it on a Huawei device, build the source code yourself.
+
+Linux: the official builds of this software do not support some distributions. If you need to use it, build the source code yourself.
+
+Devices that do not meet the above requirements will exit immediately when running an official build, with no explanation in the app. The source code contains no such check, and self-built versions have no such restriction.
