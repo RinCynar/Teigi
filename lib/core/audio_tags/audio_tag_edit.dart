@@ -52,6 +52,31 @@ class AudioTagEdit {
     );
   }
 
+  /// Creates an [AudioTagEdit] representing changes from [current] draft metadata
+  /// compared to the [original] file metadata.
+  factory AudioTagEdit.fromDraft({
+    required AudioMetadata current,
+    required AudioMetadata original,
+  }) {
+    final bool clearCover = original.hasCover && !current.hasCover;
+    final bool clearLyrics =
+        original.hasLyrics && (!current.hasLyrics || current.lyrics!.trim().isEmpty);
+
+    return AudioTagEdit(
+      title: current.title ?? '',
+      artist: current.artist ?? '',
+      album: current.album ?? '',
+      albumArtist: current.albumArtist ?? '',
+      year: current.year ?? '',
+      trackNumber: current.trackNumber ?? '',
+      lyrics: clearLyrics ? null : (current.lyrics ?? ''),
+      coverBytes: clearCover ? null : current.coverBytes,
+      coverMime: clearCover ? null : current.coverMime,
+      clearCover: clearCover,
+      clearLyrics: clearLyrics,
+    );
+  }
+
   AudioTagEdit copyWith({
     String? title,
     String? artist,

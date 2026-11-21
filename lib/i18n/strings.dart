@@ -617,6 +617,38 @@ class L10n {
       _t({'zh': '已应用到当前曲目草稿', 'ja': '現在の曲のドラフトに適用しました', 'en': 'Applied to current track draft'});
   String appliedToNTracks(int n) =>
       _t({'zh': '已应用到 $n 首曲目草稿', 'ja': '$n 曲のドラフトに適用しました', 'en': 'Applied to $n track drafts'});
+  String get saveTrack =>
+      _t({'zh': '保存曲目', 'ja': '曲を保存', 'en': 'Save Track'});
+  String get saveAllChanges =>
+      _t({'zh': '保存全部更改', 'ja': 'すべての変更を保存', 'en': 'Save All Changes'});
+  String saveAllCount(int n) =>
+      _t({'zh': '保存全部 ($n)', 'ja': 'すべて保存 ($n)', 'en': 'Save All ($n)'});
+  String get replaceCover =>
+      _t({'zh': '更换封面', 'ja': 'カバー画像を変更', 'en': 'Replace Cover'});
+  String get removeCover =>
+      _t({'zh': '移除封面', 'ja': 'カバー画像を削除', 'en': 'Remove Cover'});
+  String get clearLyricsAction =>
+      _t({'zh': '清空歌词', 'ja': '歌詞を消去', 'en': 'Clear Lyrics'});
+  String get revertChanges =>
+      _t({'zh': '放弃更改', 'ja': '変更を破棄', 'en': 'Discard Changes'});
+  String get lyricsHint =>
+      _t({'zh': '输入或编辑歌词文本…', 'ja': '歌詞テキストを入力または編集…', 'en': 'Enter or edit lyrics text…'});
+  String get statusClean =>
+      _t({'zh': '就绪', 'ja': '準備完了', 'en': 'Ready'});
+  String get statusModified =>
+      _t({'zh': '未保存', 'ja': '未保存', 'en': 'Modified'});
+  String get statusSaving =>
+      _t({'zh': '保存中…', 'ja': '保存中…', 'en': 'Saving…'});
+  String get statusSaved =>
+      _t({'zh': '已保存', 'ja': '保存済み', 'en': 'Saved'});
+  String get statusError =>
+      _t({'zh': '错误', 'ja': 'エラー', 'en': 'Error'});
+  String get saveSuccessNotice =>
+      _t({'zh': '标签已成功写入文件', 'ja': 'タグをファイルに保存しました', 'en': 'Tags saved to file successfully'});
+  String batchSaveSuccessNotice(int n) =>
+      _t({'zh': '已成功保存 $n 个音频文件', 'ja': '$n 件の音声ファイルを保存しました', 'en': 'Successfully saved $n audio files'});
+  String get saveFailedNotice =>
+      _t({'zh': '保存标签失败', 'ja': 'タグの保存に失敗しました', 'en': 'Failed to save tags'});
 }
 
 /// 当前语言下的文案 Provider（支持跟随系统）。
