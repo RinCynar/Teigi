@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/audio_metadata_reader.dart';
+import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
+import 'package:teigi/core/audio_tags/match/matched_draft_data.dart';
+import 'package:teigi/features/tools/audio_tag_editor/audio_match_dialog.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/shared/layout/content_constraint.dart';
 import 'package:teigi/theme/tokens.dart';
@@ -18,6 +21,7 @@ class AudioTrackItem {
   final String fileName;
   AudioMetadata metadata;
   bool isExpanded;
+  MatchedDraftData? draftData;
 
   AudioTrackItem({
     required this.id,
@@ -25,12 +29,15 @@ class AudioTrackItem {
     required this.fileName,
     required this.metadata,
     this.isExpanded = false,
+    this.draftData,
   });
 }
 
 /// Dedicated responsive workspace for Audio Tag and Metadata Inspection.
 class AudioTagEditorView extends ConsumerStatefulWidget {
-  const AudioTagEditorView({super.key});
+  final AudioTagMatcher? matcher;
+
+  const AudioTagEditorView({super.key, this.matcher});
 
   @override
   ConsumerState<AudioTagEditorView> createState() => _AudioTagEditorViewState();
@@ -79,8 +86,10 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                   }
                 }
               } else if (type == FileSystemEntityType.file) {
-                final ext =
-                    p.extension(f.path).replaceFirst('.', '').toLowerCase();
+                final ext = p
+                    .extension(f.path)
+                    .replaceFirst('.', '')
+                    .toLowerCase();
                 if (_supportedExts.contains(ext)) {
                   paths.add(f.path);
                 }
@@ -131,23 +140,15 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                               l10n.toolAudioTagTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
                               l10n.toolAudioTagDesc,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -160,18 +161,18 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                             onPressed: _isLoading
                                 ? null
                                 : () => setState(() {
-                                      _items.clear();
-                                      _selectedIndex = 0;
-                                    }),
+                                    _items.clear();
+                                    _selectedIndex = 0;
+                                  }),
                           )
                         else
                           TextButton.icon(
                             onPressed: _isLoading
                                 ? null
                                 : () => setState(() {
-                                      _items.clear();
-                                      _selectedIndex = 0;
-                                    }),
+                                    _items.clear();
+                                    _selectedIndex = 0;
+                                  }),
                             icon: const Icon(Icons.clear_all_rounded, size: 18),
                             label: Text(l10n.clearList),
                           ),
@@ -207,8 +208,8 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                     child: _items.isEmpty
                         ? _buildEmptyState(context, scheme, l10n)
                         : (width >= 800
-                            ? _buildWideWorkspace(context, scheme, l10n)
-                            : _buildNarrowWorkspace(context, scheme, l10n)),
+                              ? _buildWideWorkspace(context, scheme, l10n)
+                              : _buildNarrowWorkspace(context, scheme, l10n)),
                   ),
                 ],
               ),
@@ -219,11 +220,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
     );
   }
 
-  Widget _buildEmptyState(
-    BuildContext context,
-    ColorScheme scheme,
-    L10n l10n,
-  ) {
+  Widget _buildEmptyState(BuildContext context, ColorScheme scheme, L10n l10n) {
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: TeigiRadii.card,
@@ -261,17 +258,17 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                 const SizedBox(height: TeigiSpacing.lg),
                 Text(
                   l10n.addAudioFiles,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: TeigiSpacing.xs),
                 Text(
                   l10n.dropAudioHint,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: TeigiSpacing.lg),
                 FilledButton.icon(
@@ -281,19 +278,23 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                 ),
                 const SizedBox(height: TeigiSpacing.md),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                    color: scheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     'MP3 · FLAC · M4A · OGG',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                        ),
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
@@ -341,8 +342,8 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                     child: Text(
                       l10n.audioFileCount(_items.length),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const Divider(height: 1),
@@ -398,7 +399,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                                                   true
                                               ? track.metadata.artist!
                                               : track.metadata.format
-                                                  .toUpperCase(),
+                                                    .toUpperCase(),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: Theme.of(context)
@@ -501,12 +502,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(TeigiSpacing.md),
-                  child: _buildInspectorContent(
-                    context,
-                    track,
-                    scheme,
-                    l10n,
-                  ),
+                  child: _buildInspectorContent(context, track, scheme, l10n),
                 ),
               ],
             ),
@@ -540,11 +536,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(
-        Icons.music_note_rounded,
-        size: 20,
-        color: scheme.primary,
-      ),
+      child: Icon(Icons.music_note_rounded, size: 20, color: scheme.primary),
     );
   }
 
@@ -561,9 +553,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       child: Text(
         hasErr ? 'ERR' : track.metadata.format.toUpperCase(),
         style: TextStyle(
-          color: hasErr
-              ? scheme.onErrorContainer
-              : scheme.onSecondaryContainer,
+          color: hasErr ? scheme.onErrorContainer : scheme.onSecondaryContainer,
           fontSize: 11,
           fontWeight: FontWeight.bold,
         ),
@@ -613,8 +603,11 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
             ),
             child: Row(
               children: [
-                Icon(Icons.error_outline_rounded,
-                    color: scheme.onErrorContainer, size: 20),
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: scheme.onErrorContainer,
+                  size: 20,
+                ),
                 const SizedBox(width: TeigiSpacing.sm),
                 Expanded(
                   child: Text(
@@ -630,6 +623,84 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
           ),
           const SizedBox(height: TeigiSpacing.md),
         ],
+
+        // Draft Matched Provenance Banner (if active)
+        if (meta.hasMatchedDraft) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.draftMatchedBadge,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        meta.matchedDraft!.sourceProvider,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  meta.matchedDraft!.obligationsNotice,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.draftNoticeBanner,
+                  style: TextStyle(fontSize: 10, color: scheme.primary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: TeigiSpacing.md),
+        ],
+
+        // Action Header Bar with Match Online Button
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.tonalIcon(
+            onPressed: () => _openMatchDialog(track),
+            icon: const Icon(Icons.travel_explore_rounded, size: 16),
+            label: Text(l10n.matchOnline),
+          ),
+        ),
+        const SizedBox(height: TeigiSpacing.md),
 
         // 1. Cover Art and Core Metadata Fields
         LayoutBuilder(
@@ -684,10 +755,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                 ),
                 if (meta.year?.isNotEmpty == true) ...[
                   const SizedBox(height: TeigiSpacing.xs),
-                  _MetadataFieldRow(
-                    label: l10n.tagYear,
-                    value: meta.year!,
-                  ),
+                  _MetadataFieldRow(label: l10n.tagYear, value: meta.year!),
                 ],
               ],
             );
@@ -732,10 +800,7 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                 label: l10n.tagFileSize,
                 value: _formatBytes(meta.fileSize),
               ),
-              _InfoTag(
-                label: l10n.tagFilePath,
-                value: track.path,
-              ),
+              _InfoTag(label: l10n.tagFilePath, value: track.path),
             ],
           ),
         ),
@@ -748,9 +813,9 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
             const SizedBox(width: TeigiSpacing.xs),
             Text(
               l10n.tagLyrics,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -769,9 +834,9 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                   child: SelectableText(
                     meta.lyrics!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          height: 1.5,
-                          fontFamily: 'NotoSans',
-                        ),
+                      height: 1.5,
+                      fontFamily: 'NotoSans',
+                    ),
                   ),
                 )
               : Center(
@@ -810,6 +875,50 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
     );
   }
 
+  Future<void> _openMatchDialog(AudioTrackItem track) async {
+    final result = await AudioMatchDialog.show(
+      context,
+      currentMetadata: track.metadata,
+      fileName: track.fileName,
+      totalTracksCount: _items.length,
+      matcher: widget.matcher,
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        if (result.applyToAll) {
+          for (final item in _items) {
+            item.metadata = result.selection.applyTo(
+              item.metadata,
+              result.candidate,
+              resolvedCoverBytes: result.coverBytes,
+            );
+            item.draftData = item.metadata.matchedDraft;
+          }
+        } else {
+          track.metadata = result.selection.applyTo(
+            track.metadata,
+            result.candidate,
+            resolvedCoverBytes: result.coverBytes,
+          );
+          track.draftData = track.metadata.matchedDraft;
+        }
+      });
+
+      final l10n = ref.read(l10nProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.applyToAll
+                ? l10n.appliedToNTracks(_items.length)
+                : l10n.appliedToTrack,
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   Future<void> _pickAudioFiles() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -826,6 +935,15 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
 
   /// Imports a list of audio file paths into the workspace.
   Future<void> importPaths(List<String> paths) => _importPaths(paths);
+
+  List<AudioTrackItem> get items => _items;
+
+  AudioTrackItem? get selectedTrack =>
+      (_items.isNotEmpty &&
+          _selectedIndex >= 0 &&
+          _selectedIndex < _items.length)
+      ? _items[_selectedIndex]
+      : null;
 
   Future<void> _importPaths(List<String> paths) async {
     final existingPaths = _items.map((i) => i.path).toSet();
@@ -914,10 +1032,7 @@ class _InfoTag extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoTag({
-    required this.label,
-    required this.value,
-  });
+  const _InfoTag({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

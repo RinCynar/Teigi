@@ -553,6 +553,70 @@ class L10n {
   String get conversionSettings =>
       _t({'zh': '转换', 'ja': '変換', 'en': 'Conversion'});
   String get appearance => _t({'zh': '外观', 'ja': '外観', 'en': 'Appearance'});
+
+  // ---- Audio Tag Matcher (T3) ----
+  String get matchOnline =>
+      _t({'zh': '在线匹配', 'ja': 'オンライン照合', 'en': 'Match Online'});
+  String get matchOnlineTitle =>
+      _t({'zh': '在线标签匹配', 'ja': 'オンラインタグ照合', 'en': 'Online Tag Matcher'});
+  String get searchRefinement =>
+      _t({'zh': '搜索词', 'ja': '検索キーワード', 'en': 'Search Query'});
+  String get searchAction =>
+      _t({'zh': '搜索', 'ja': '検索', 'en': 'Search'});
+  String get searchingStatus =>
+      _t({'zh': '正在检索 MusicBrainz 与 LRCLIB...', 'ja': 'MusicBrainz と LRCLIB を検索中...', 'en': 'Searching MusicBrainz & LRCLIB...'});
+  String get noMatchesFound =>
+      _t({'zh': '未找到匹配结果，请尝试调整歌曲名或歌手关键词', 'ja': '一致する結果が見つかりませんでした。キーワードを調整してください', 'en': 'No matching results found. Try refining search keywords.'});
+  String get matchNetworkError =>
+      _t({'zh': '网络请求失败或超时，点击重试', 'ja': 'ネットワークエラーまたはタイムアウト。再試行してください', 'en': 'Network request failed or timed out. Tap to retry.'});
+  String get retryAction =>
+      _t({'zh': '重试', 'ja': '再試行', 'en': 'Retry'});
+  String get candidateListTitle =>
+      _t({'zh': '候选结果', 'ja': '候補一覧', 'en': 'Candidates'});
+  String get inspectAndCompare =>
+      _t({'zh': '对比与选择', 'ja': '比較と選択', 'en': 'Inspect & Select'});
+  String get currentTagsLabel =>
+      _t({'zh': '当前标签', 'ja': '現在のタグ', 'en': 'Current Tags'});
+  String get candidateTagsLabel =>
+      _t({'zh': '候选标签', 'ja': '候補タグ', 'en': 'Candidate Tags'});
+  String get coverPreviewLabel =>
+      _t({'zh': '封面预览', 'ja': 'カバープレビュー', 'en': 'Cover Preview'});
+  String get lyricsPreviewLabel =>
+      _t({'zh': '歌词预览', 'ja': '歌詞プレビュー', 'en': 'Lyrics Preview'});
+  String get noLyricsAvailable =>
+      _t({'zh': '无可用歌词', 'ja': '歌詞がありません', 'en': 'No lyrics available'});
+  String get noCoverAvailable =>
+      _t({'zh': '无封面', 'ja': 'カバー画像なし', 'en': 'No cover art'});
+  String get eligibleForEmbedding =>
+      _t({'zh': '可嵌入（开放许可/公有领域）', 'ja': '埋め込み可能（オープンライセンス/パブリックドメイン）', 'en': 'Eligible for Embedding'});
+  String get previewOnlyIneligible =>
+      _t({'zh': '仅供预览（受限/未授权嵌入）', 'ja': 'プレビューのみ（埋め込み非対応）', 'en': 'Preview Only (Ineligible)'});
+  String get coverIneligibleNotice =>
+      _t({'zh': '封面版权归原唱片公司/摄影师所有，仅供预览，不可写入本地文件', 'ja': 'カバー画像の著作権は保持されています。プレビューのみで埋め込みはできません', 'en': 'Cover art copyright reserved by owner. Preview only; embedding not permitted.'});
+  String get lyricsIneligibleNotice =>
+      _t({'zh': '歌词文本未匹配公有领域文库，仅供预览，不可写入本地文件', 'ja': '歌詞はパブリックドメインと照合されませんでした。プレビューのみで埋め込みはできません', 'en': 'Lyrics text not verified as public domain. Preview only; embedding not permitted.'});
+  String get draftNoticeBanner =>
+      _t({'zh': '草稿模式：所选标签仅应用至内存草稿，在编辑器显式保存前不会修改本地音频文件', 'ja': 'ドラフトモード：選択したタグはメモリ内にのみ反映され、保存するまでファイルは変更されません', 'en': 'Draft Only: Changes apply to in-memory draft only and will not be written to files until saved.'});
+  String get applyToCurrentTrack =>
+      _t({'zh': '仅应用到当前曲目', 'ja': '現在の曲にのみ適用', 'en': 'Apply to current track'});
+  String get applyToAllTracks =>
+      _t({'zh': '应用到全部导入曲目', 'ja': 'すべてのインポート曲に適用', 'en': 'Apply to all tracks'});
+  String get applyToDraftAction =>
+      _t({'zh': '应用到草稿', 'ja': 'ドラフトに適用', 'en': 'Apply to Draft'});
+  String get cancelAction =>
+      _t({'zh': '取消', 'ja': 'キャンセル', 'en': 'Cancel'});
+  String get selectAllFields =>
+      _t({'zh': '全选字段', 'ja': 'すべて選択', 'en': 'Select All'});
+  String get deselectAllFields =>
+      _t({'zh': '全不选', 'ja': 'すべて解除', 'en': 'Deselect All'});
+  String get draftMatchedBadge =>
+      _t({'zh': '已匹配草稿（未保存）', 'ja': '照合済みドラフト（未保存）', 'en': 'Matched Draft (Unsaved)'});
+  String get provenanceLabel =>
+      _t({'zh': '来源与权利', 'ja': '出所と権利', 'en': 'Provenance & Rights'});
+  String get appliedToTrack =>
+      _t({'zh': '已应用到当前曲目草稿', 'ja': '現在の曲のドラフトに適用しました', 'en': 'Applied to current track draft'});
+  String appliedToNTracks(int n) =>
+      _t({'zh': '已应用到 $n 首曲目草稿', 'ja': '$n 曲のドラフトに適用しました', 'en': 'Applied to $n track drafts'});
 }
 
 /// 当前语言下的文案 Provider（支持跟随系统）。
