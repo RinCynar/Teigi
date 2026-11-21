@@ -84,7 +84,7 @@ class Id3Parser {
         } else if (frameId == 'TPE2') {
           albumArtist = _decodeText(frameData);
         } else if (frameId == 'TYER' || frameId == 'TDRC') {
-          year = _decodeText(frameData);
+          year ??= _decodeText(frameData);
         } else if (frameId == 'USLT') {
           lyrics = _decodeLyrics(frameData);
         } else if (frameId == 'TXXX') {
@@ -184,7 +184,7 @@ class Id3Parser {
           descEnd += 2;
           break;
         }
-        descEnd += 2;
+        descEnd++;
       }
     } else {
       while (descEnd < data.length) {
@@ -210,7 +210,7 @@ class Id3Parser {
           descEnd += 2;
           break;
         }
-        descEnd += 2;
+        descEnd++;
       }
     } else {
       while (descEnd < data.length) {
@@ -251,7 +251,7 @@ class Id3Parser {
           idx += 2;
           break;
         }
-        idx += 2;
+        idx++;
       }
     } else {
       while (idx < data.length) {

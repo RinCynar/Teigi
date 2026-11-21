@@ -145,3 +145,26 @@ class OggParser {
     );
   }
 }
+
+/// Computes Ogg standard CRC-32 checksum (RFC 3533 generator polynomial 0x04C11DB7).
+int computeOggCrc(Uint8List pageBytes) {
+  final table = List<int>.filled(256, 0);
+  for (int i = 0; i < 256; i++) {
+    int r = i << 24;
+    for (int j = 0; j < 8; j++) {
+      if ((r & 0x80000000) != 0) {
+        r = ((r << 1) ^ 0x04C11DB7) & 0xFFFFFFFF;
+      } else {
+        r = (r << 1) & 0xFFFFFFFF;
+      }
+    }
+    table[i] = r;
+  }
+
+  int crc = 0;
+  for (int i = 0; i < pageBytes.length; i++) {
+    final byte = (i >= 22 && i <= 25) ? 0 : pageBytes[i];
+    crc = ((crc << 8) ^ table[((crc >> 24) & 0xFF) ^ byte]) & 0xFFFFFFFF;
+  }
+  return crc;
+}

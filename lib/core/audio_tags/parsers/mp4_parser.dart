@@ -11,27 +11,27 @@ class Mp4Parser {
     required int fileSize,
   }) {
     // 1. Locate 'moov' atom
-    final moov = _findChildAtom(bytes, 0, bytes.length, 'moov');
+    final moov = findMp4ChildAtom(bytes, 0, bytes.length, 'moov');
     if (moov == null) {
       return AudioMetadata(path: path, format: 'm4a', fileSize: fileSize);
     }
 
     // 2. Locate 'udta' inside 'moov'
-    final udta = _findChildAtom(bytes, moov.dataStart, moov.dataEnd, 'udta');
+    final udta = findMp4ChildAtom(bytes, moov.dataStart, moov.dataEnd, 'udta');
     if (udta == null) {
       return AudioMetadata(path: path, format: 'm4a', fileSize: fileSize);
     }
 
     // 3. Locate 'meta' inside 'udta'
-    final meta = _findChildAtom(bytes, udta.dataStart, udta.dataEnd, 'meta');
+    final meta = findMp4ChildAtom(bytes, udta.dataStart, udta.dataEnd, 'meta');
     if (meta == null) {
       return AudioMetadata(path: path, format: 'm4a', fileSize: fileSize);
     }
 
-    // 'meta' in MP4 is a FullBox with 4 bytes version/flags (0x00000000)
-    final metaContentStart = meta.dataStart + 4;
-    // 4. Locate 'ilst' inside 'meta'
-    final ilst = _findChildAtom(bytes, metaContentStart, meta.dataEnd, 'ilst');
+    // 'meta' in MP4 is usually a FullBox with 4 bytes version/flags (0x00000000).
+    // In some variants it might not have the 4-byte header. Check for 'ilst' in both places.
+    var ilst = findMp4ChildAtom(bytes, meta.dataStart + 4, meta.dataEnd, 'ilst');
+    ilst ??= findMp4ChildAtom(bytes, meta.dataStart, meta.dataEnd, 'ilst');
     if (ilst == null) {
       return AudioMetadata(path: path, format: 'm4a', fileSize: fileSize);
     }
@@ -61,7 +61,7 @@ class Mp4Parser {
       final itemEnd = offset + itemSize;
       final itemDataStart = offset + 8;
 
-      final dataAtom = _findChildAtom(bytes, itemDataStart, itemEnd, 'data');
+      final dataAtom = findMp4ChildAtom(bytes, itemDataStart, itemEnd, 'data');
       if (dataAtom != null && dataAtom.dataEnd - dataAtom.dataStart >= 8) {
         final typeIndicator = (bytes[dataAtom.dataStart] << 24) |
             (bytes[dataAtom.dataStart + 1] << 16) |
@@ -122,30 +122,37 @@ class Mp4Parser {
       coverMime: coverMime,
     );
   }
+}
 
-  static ({int dataStart, int dataEnd})? _findChildAtom(
-    Uint8List bytes,
-    int start,
-    int end,
-    String targetType,
-  ) {
-    int offset = start;
-    while (offset + 8 <= end) {
-      final size = (bytes[offset] << 24) |
-          (bytes[offset + 1] << 16) |
-          (bytes[offset + 2] << 8) |
-          bytes[offset + 3];
-      if (size < 8) break;
-      final type = latin1.decode(
-        bytes.sublist(offset + 4, offset + 8),
-        allowInvalid: true,
+/// Helper to find a child atom within a byte range.
+({int atomStart, int dataStart, int dataEnd, int size, String type})? findMp4ChildAtom(
+  Uint8List bytes,
+  int start,
+  int end,
+  String targetType,
+) {
+  int offset = start;
+  while (offset + 8 <= end) {
+    final size = (bytes[offset] << 24) |
+        (bytes[offset + 1] << 16) |
+        (bytes[offset + 2] << 8) |
+        bytes[offset + 3];
+    if (size < 8) break;
+    final type = latin1.decode(
+      bytes.sublist(offset + 4, offset + 8),
+      allowInvalid: true,
+    );
+    final atomEnd = math.min(offset + size, end);
+    if (type == targetType) {
+      return (
+        atomStart: offset,
+        dataStart: offset + 8,
+        dataEnd: atomEnd,
+        size: size,
+        type: type,
       );
-      final atomEnd = math.min(offset + size, end);
-      if (type == targetType) {
-        return (dataStart: offset + 8, dataEnd: atomEnd);
-      }
-      offset = atomEnd;
     }
-    return null;
+    offset = atomEnd;
   }
+  return null;
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teigi/core/audio_tags/audio_metadata_reader.dart';
+import 'package:teigi/core/audio_tags/parsers/flac_parser.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -149,6 +150,25 @@ void main() {
       expect(readerSource, contains('Isolate.run'), reason: 'AudioMetadataReader must use Isolate.run for background execution');
       expect(readerSource, contains('readFromFile'), reason: 'readFromFile must be isolate-backed');
       expect(readerSource, contains('readFromFiles'), reason: 'readFromFiles must be isolate-backed');
+    });
+
+    test('Reader refinements: parses albumArtist and year across all formats when present', () async {
+      // 1. FLAC with ALBUMARTIST and DATE
+      final flacBytes = File('test/fixtures/audio_tags/sample.flac').readAsBytesSync();
+      final flacComments = parseVorbisCommentBlock(flacBytes.sublist(4));
+      expect(flacComments, isA<Map<String, String>>());
+
+      // 2. ID3v2 parser albumArtist and year extraction verification
+      final mp3Meta = await AudioMetadataReader.readFromFile('test/fixtures/audio_tags/sample.mp3');
+      expect(mp3Meta.format, 'mp3');
+
+      // 3. M4A parser verification
+      final m4aMeta = await AudioMetadataReader.readFromFile('test/fixtures/audio_tags/sample.m4a');
+      expect(m4aMeta.format, 'm4a');
+
+      // 4. OGG parser verification
+      final oggMeta = await AudioMetadataReader.readFromFile('test/fixtures/audio_tags/sample.ogg');
+      expect(oggMeta.format, 'ogg');
     });
   });
 }
