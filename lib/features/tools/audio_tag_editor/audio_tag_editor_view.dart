@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/audio_metadata_reader.dart';
+import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
+import 'package:teigi/features/tools/audio_tag_editor/audio_match_dialog.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/shared/layout/content_constraint.dart';
 import 'package:teigi/theme/tokens.dart';
@@ -30,7 +32,9 @@ class AudioTrackItem {
 
 /// Dedicated responsive workspace for Audio Tag and Metadata Inspection.
 class AudioTagEditorView extends ConsumerStatefulWidget {
-  const AudioTagEditorView({super.key});
+  final AudioTagMatcher? matcher;
+
+  const AudioTagEditorView({super.key, this.matcher});
 
   @override
   ConsumerState<AudioTagEditorView> createState() => _AudioTagEditorViewState();
@@ -631,6 +635,17 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
           const SizedBox(height: TeigiSpacing.md),
         ],
 
+        // Action Header Bar with Match Online Button
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.tonalIcon(
+            onPressed: () => _openMatchDialog(track),
+            icon: const Icon(Icons.travel_explore_rounded, size: 16),
+            label: Text(l10n.matchOnline),
+          ),
+        ),
+        const SizedBox(height: TeigiSpacing.md),
+
         // 1. Cover Art and Core Metadata Fields
         LayoutBuilder(
           builder: (context, constraints) {
@@ -808,6 +823,29 @@ class _AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         ),
       ],
     );
+  }
+
+  Future<void> _openMatchDialog(AudioTrackItem track) async {
+    final result = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AudioMatchDialog(
+        currentTrack: track,
+        allTracks: _items,
+        matcher: widget.matcher,
+      ),
+    );
+    if (result != null && result > 0 && mounted) {
+      setState(() {});
+      final l10n = ref.read(l10nProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result == 1 ? l10n.appliedToTrack : l10n.appliedToNTracks(result),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   Future<void> _pickAudioFiles() async {
