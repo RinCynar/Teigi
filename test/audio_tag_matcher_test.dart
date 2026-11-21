@@ -12,6 +12,7 @@ import 'package:teigi/core/audio_tags/match/lyrics_permission_evaluator.dart';
 import 'package:teigi/core/audio_tags/match/match_ranker.dart';
 import 'package:teigi/core/audio_tags/match/musicbrainz_rate_limiter.dart';
 import 'package:teigi/core/audio_tags/match/providers/audio_metadata_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/netease_provider.dart';
 
 class MockMetadataProvider implements AudioMetadataProvider {
   @override
@@ -528,6 +529,67 @@ void main() {
 
     test('demonstrates isolate worker execution', () {
       expect(AudioTagMatcher.usesIsolateWorker, isTrue);
+    });
+
+    test('default providers include NetEase, MusicBrainz, and LRCLIB', () {
+      final matcher = AudioTagMatcher();
+      expect(matcher.providers.length, equals(3));
+      expect(matcher.providers[0], isA<NeteaseMetadataProvider>());
+      expect(matcher.providers[0].id, equals('netease'));
+      expect(matcher.providers[0].displayName, equals('NetEase Cloud Music'));
+      expect(matcher.providers[1].id, equals('musicbrainz'));
+      expect(matcher.providers[2].id, equals('lrclib'));
+    });
+
+    test('cross-enrichment retains candidates from NetEase when MB and LRCLIB are present', () async {
+      final mbCandidate = AudioMatchCandidate(
+        id: 'mb_1',
+        title: 'Song A',
+        artist: 'Artist A',
+        source: 'MusicBrainz',
+        metadataProvenance: const ContentProvenance.openMetadata(),
+        coverPermission: CoverPermissionEvaluator.evaluate(source: 'MusicBrainz'),
+        lyricsPermission: const ContentProvenance.ineligible(source: 'MB', ineligibilityReason: 'No lyrics'),
+      );
+      final lrcCandidate = AudioMatchCandidate(
+        id: 'lrc_1',
+        title: 'Song A',
+        artist: 'Artist A',
+        lyrics: 'Lyrics for Song A',
+        source: 'LRCLIB',
+        metadataProvenance: const ContentProvenance.openMetadata(),
+        coverPermission: const ContentProvenance.ineligible(source: 'LRCLIB', ineligibilityReason: 'No cover'),
+        lyricsPermission: LyricsPermissionEvaluator.evaluate(lyrics: 'Lyrics for Song A', source: 'LRCLIB'),
+      );
+      final neteaseCandidate = AudioMatchCandidate(
+        id: 'netease_1',
+        title: 'Song B',
+        artist: 'Artist B',
+        coverUrl: 'https://p1.music.126.net/cover.jpg',
+        lyrics: 'Lyrics for Song B',
+        source: 'NetEase',
+        metadataProvenance: const ContentProvenance.openMetadata(),
+        coverPermission: CoverPermissionEvaluator.evaluate(source: 'NetEase'),
+        lyricsPermission: LyricsPermissionEvaluator.evaluate(lyrics: 'Lyrics for Song B', source: 'NetEase'),
+      );
+
+      final mockProvider = MockMetadataProvider(
+        id: 'multi',
+        displayName: 'Multi',
+        onSearch: (_) => [mbCandidate, lrcCandidate, neteaseCandidate],
+      );
+
+      final matcher = AudioTagMatcher(providers: [mockProvider]);
+      final results = await matcher.search(query: 'Song');
+
+      expect(results.length, equals(2)); // Enriched Song A + NetEase Song B
+      final titles = results.map((r) => r.title).toList();
+      expect(titles, contains('Song A'));
+      expect(titles, contains('Song B'));
+
+      final neteaseResult = results.firstWhere((r) => r.source == 'NetEase');
+      expect(neteaseResult.hasCover, isTrue);
+      expect(neteaseResult.hasLyrics, isTrue);
     });
   });
 }

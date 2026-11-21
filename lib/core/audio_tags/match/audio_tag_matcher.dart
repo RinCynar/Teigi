@@ -5,6 +5,7 @@ import 'package:teigi/core/audio_tags/match/match_ranker.dart';
 import 'package:teigi/core/audio_tags/match/providers/audio_metadata_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/lrclib_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/musicbrainz_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/netease_provider.dart';
 
 /// Top-level coordinator for querying online metadata services, ranking candidates off UI thread,
 /// and discarding stale asynchronous queries.
@@ -15,7 +16,11 @@ class AudioTagMatcher {
   AudioTagMatcher({List<AudioMetadataProvider>? providers})
     : providers =
           providers ??
-          [MusicBrainzMetadataProvider(), LrclibMetadataProvider()];
+          [
+            NeteaseMetadataProvider(),
+            MusicBrainzMetadataProvider(),
+            LrclibMetadataProvider(),
+          ];
 
   /// Evidence flag demonstrating off-UI isolate worker execution for heavy ranking.
   static bool get usesIsolateWorker => true;
@@ -82,13 +87,17 @@ class AudioTagMatcher {
     return ranked;
   }
 
-  /// Cross-enriches MusicBrainz candidates with lyrics from LRCLIB when title and artist match.
+  /// Cross-enriches MusicBrainz candidates with lyrics from LRCLIB when title and artist match,
+  /// while retaining candidates from all other providers (e.g. NetEase).
   List<AudioMatchCandidate> _crossEnrichCandidates(
     List<AudioMatchCandidate> candidates,
   ) {
     final mbList = candidates.where((c) => c.source == 'MusicBrainz').toList();
     final lrcList = candidates
         .where((c) => c.source == 'LRCLIB' && c.hasLyrics)
+        .toList();
+    final otherCandidates = candidates
+        .where((c) => c.source != 'MusicBrainz' && c.source != 'LRCLIB')
         .toList();
 
     if (mbList.isEmpty || lrcList.isEmpty) {
@@ -122,6 +131,9 @@ class AudioTagMatcher {
         enriched.add(lrc);
       }
     }
+
+    // Retain candidates from all other providers (such as NetEase)
+    enriched.addAll(otherCandidates);
 
     return enriched;
   }
@@ -158,7 +170,10 @@ class AudioTagMatcher {
     String? sourceProviderId,
   }) async {
     for (final p in providers) {
-      if (sourceProviderId == null || p.id == sourceProviderId) {
+      if (sourceProviderId == null ||
+          p.id == sourceProviderId ||
+          p.id.toLowerCase() == sourceProviderId.toLowerCase() ||
+          p.displayName.toLowerCase() == sourceProviderId.toLowerCase()) {
         final bytes = await p.fetchCoverBytes(coverUrl);
         if (bytes != null && bytes.isNotEmpty) {
           return bytes;
