@@ -60,6 +60,58 @@ class L10n {
     'en': 'Decrypt NetEase encrypted audio to standard MP3 / FLAC',
   });
   String get audioTool => _t({'zh': '音频工具', 'ja': 'オーディオ', 'en': 'Audio Tool'});
+  String get toolAudioTagTitle => _t({
+    'zh': '音频标签',
+    'ja': 'オーディオタグ',
+    'en': 'Audio Tag Editor',
+  });
+  String get toolAudioTagDesc => _t({
+    'zh': '查看与管理音频元数据、内嵌歌词与封面',
+    'ja': '音声のメタデータ、歌詞、カバー画像を閲覧・管理',
+    'en': 'Inspect and manage audio metadata, lyrics, and cover art',
+  });
+  String get addAudioFiles => _t({
+    'zh': '添加音频文件',
+    'ja': '音声ファイルを追加',
+    'en': 'Add Audio Files',
+  });
+  String get dropAudioHint => _t({
+    'zh': '将 MP3、FLAC、M4A、OGG 文件拖拽至此，或点击选取',
+    'ja': 'MP3、FLAC、M4A、OGG ファイルをここにドラッグ、または選択',
+    'en': 'Drop MP3, FLAC, M4A, or OGG files here, or click to browse',
+  });
+  String get audioTagEmptyHint => _t({
+    'zh': '暂无待处理文件，可直接拖入音频文件',
+    'ja': 'ファイルがありません。音声をドラッグしてください',
+    'en': 'No files pending. Drag and drop audio files to begin',
+  });
+  String get tagTitle => _t({'zh': '标题', 'ja': 'タイトル', 'en': 'Title'});
+  String get tagArtist => _t({'zh': '艺术家', 'ja': 'アーティスト', 'en': 'Artist'});
+  String get tagAlbum => _t({'zh': '专辑', 'ja': 'アルバム', 'en': 'Album'});
+  String get tagTrack => _t({'zh': '音轨号', 'ja': 'トラック番号', 'en': 'Track Number'});
+  String get tagCover => _t({'zh': '封面', 'ja': 'カバー画像', 'en': 'Cover Art'});
+  String get tagLyrics => _t({'zh': '内嵌歌词', 'ja': '内蔵歌詞', 'en': 'Embedded Lyrics'});
+  String get tagAlbumArtist => _t({'zh': '专辑艺术家', 'ja': 'アルバムアーティスト', 'en': 'Album Artist'});
+  String get tagYear => _t({'zh': '年份', 'ja': '年', 'en': 'Year'});
+  String get tagFormat => _t({'zh': '格式', 'ja': '形式', 'en': 'Format'});
+  String get tagFileSize => _t({'zh': '文件大小', 'ja': 'ファイルサイズ', 'en': 'File Size'});
+  String get tagFilePath => _t({'zh': '文件路径', 'ja': 'ファイルパス', 'en': 'File Path'});
+  String get noEmbeddedCover => _t({'zh': '无封面', 'ja': 'カバーなし', 'en': 'No Cover'});
+  String get noEmbeddedLyrics => _t({'zh': '无内嵌歌词', 'ja': '内蔵歌詞なし', 'en': 'No Embedded Lyrics'});
+  String get unspecified => _t({'zh': '未指定', 'ja': '未指定', 'en': 'Unspecified'});
+  String get clearList => _t({'zh': '清空列表', 'ja': '一覧を消去', 'en': 'Clear List'});
+  String get readingMetadata => _t({'zh': '正在读取元数据…', 'ja': 'メタデータを読み込み中…', 'en': 'Reading metadata…'});
+  String get metadataReadError => _t({'zh': '读取元数据失败', 'ja': 'メタデータの読み込みに失败', 'en': 'Failed to read metadata'});
+  String get selectTrackToInspect => _t({
+    'zh': '选择左侧音频查看元数据详情',
+    'ja': '左側の音声を選択して詳細を表示',
+    'en': 'Select an audio track on the left to inspect metadata',
+  });
+  String audioFileCount(int n) => _t({
+    'zh': '$n 个音频文件',
+    'ja': '$n 件の音声ファイル',
+    'en': n == 1 ? '1 audio file' : '$n audio files',
+  });
   String get addNcmFiles => _t({'zh': '添加 NCM 文件', 'ja': 'NCM ファイルを追加', 'en': 'Add NCM Files'});
   String get dropNcmHint => _t({
     'zh': '将 .ncm 文件拖拽至此，或点击选取',

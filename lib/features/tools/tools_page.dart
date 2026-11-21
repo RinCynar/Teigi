@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:teigi/features/tools/audio_tag_editor/audio_tag_editor_view.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/shared/layout/content_constraint.dart';
 import 'package:teigi/theme/tokens.dart';
@@ -50,6 +51,19 @@ class ToolsPage extends ConsumerWidget {
                       description: l10n.toolNcmDesc,
                       badge: l10n.audioTool,
                       onTap: () => context.go('/tools/ncm'),
+                    ),
+                    _ToolCard(
+                      icon: Icons.label_rounded,
+                      title: l10n.toolAudioTagTitle,
+                      description: l10n.toolAudioTagDesc,
+                      badge: l10n.audioTool,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AudioTagEditorView(),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
