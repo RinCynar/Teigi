@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
 import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
@@ -73,6 +75,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
   Uint8List? _previewCoverBytes;
   bool _isLoadingCover = false;
   String? _selectedSource;
+  final ScrollController _sourceScrollController = ScrollController();
+  double? _sourceWheelTarget;
+  int _sourceWheelRevision = 0;
 
   late MatchFieldSelection _selection;
   bool _applyToAll = false;
@@ -115,7 +120,30 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
   @override
   void dispose() {
     _searchController.dispose();
+    _sourceScrollController.dispose();
     super.dispose();
+  }
+
+  void _onSourcePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (!_sourceScrollController.hasClients) return;
+      final position = _sourceScrollController.position;
+      final target =
+          (_sourceWheelTarget ?? position.pixels) + event.scrollDelta.dy;
+      _sourceWheelTarget = target.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      final revision = ++_sourceWheelRevision;
+      _sourceScrollController.animateTo(
+        _sourceWheelTarget!,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.linear,
+      ).whenComplete(() {
+        if (revision == _sourceWheelRevision) _sourceWheelTarget = null;
+      });
+    });
   }
 
   Future<void> _executeSearch(String query) async {
@@ -227,9 +255,14 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     final sources = _returnedSources;
     if (sources.isEmpty) return const SizedBox.shrink();
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
+    return Listener(
+      onPointerSignal: _onSourcePointerSignal,
+      child: ScrollConfiguration(
+        behavior: const _SourceChipScrollBehavior(),
+        child: SingleChildScrollView(
+          controller: _sourceScrollController,
+          scrollDirection: Axis.horizontal,
+          child: Row(
         children: [
           FilterChip(
             key: const ValueKey('filter_chip_all'),
@@ -271,6 +304,8 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
             ),
           ],
         ],
+          ),
+        ),
       ),
     );
   }
@@ -446,7 +481,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: MorphingLoadingIndicator(size: 16),
                 )
               : const Icon(Icons.search_rounded, size: 18),
           label: Text(l10n.searchAction),
@@ -522,7 +557,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            const MorphingLoadingIndicator(),
             const SizedBox(height: 16),
             Text(
               l10n.searchingStatus,
@@ -1031,7 +1066,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                           child: SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: MorphingLoadingIndicator(size: 16),
                           ),
                         )
                       : _previewCoverBytes != null
@@ -1482,4 +1517,14 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       children: [cancelButton, const SizedBox(width: 12), applyButton],
     );
   }
+}
+
+class _SourceChipScrollBehavior extends MaterialScrollBehavior {
+  const _SourceChipScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
 }

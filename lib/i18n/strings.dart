@@ -564,7 +564,7 @@ class L10n {
   String get searchAction =>
       _t({'zh': '搜索', 'ja': '検索', 'en': 'Search'});
   String get searchingStatus =>
-      _t({'zh': '正在检索 MusicBrainz 与 LRCLIB...', 'ja': 'MusicBrainz と LRCLIB を検索中...', 'en': 'Searching MusicBrainz & LRCLIB...'});
+      _t({'zh': '正在搜索...', 'ja': '検索中...', 'en': 'Searching...'});
   String get noMatchesFound =>
       _t({'zh': '未找到匹配结果，请尝试调整歌曲名或歌手关键词', 'ja': '一致する結果が見つかりませんでした。キーワードを調整してください', 'en': 'No matching results found. Try refining search keywords.'});
   String get matchNetworkError =>

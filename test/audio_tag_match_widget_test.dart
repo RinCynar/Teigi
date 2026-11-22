@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
 import 'package:teigi/core/audio_tags/match/content_provenance.dart';
 import 'package:teigi/core/models/app_settings.dart';
 import 'package:teigi/features/tools/audio_tag_editor/audio_match_dialog.dart';
+import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
 import 'package:teigi/features/tools/audio_tag_editor/audio_tag_editor_view.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/providers/settings_provider.dart';
@@ -73,6 +76,20 @@ class TestMockMatcher extends AudioTagMatcher {
   }) async {
     return File('test/fixtures/audio_tags/cover.png').readAsBytesSync();
   }
+}
+
+class _PendingMatcher extends TestMockMatcher {
+  final Future<List<AudioMatchCandidate>> result;
+
+  _PendingMatcher(this.result) : super(candidates: const []);
+
+  @override
+  Future<List<AudioMatchCandidate>> search({
+    required String query,
+    String? title,
+    String? artist,
+    String? album,
+  }) => result;
 }
 
 Future<Widget> _wrapWithApp(
@@ -168,6 +185,320 @@ Sleep in heavenly peace.
   );
 
   group('AudioTagMatch Dialog & Responsive Workspace', () {
+    testWidgets(
+      'mouse drag and resolved wheel input reach and select the final source chip',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final sources = List.generate(14, (i) => 'Source ${i + 1}');
+        final matcher = TestMockMatcher(
+          candidates: sources
+              .map(
+                (source) => AudioMatchCandidate(
+                  id: source,
+                  title: 'Track $source',
+                  source: source,
+                  metadataProvenance: const ContentProvenance.openMetadata(),
+                  coverPermission: const ContentProvenance.openMetadata(),
+                  lyricsPermission: const ContentProvenance.openMetadata(),
+                ),
+              )
+              .toList(),
+        );
+        final dialog = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+        await tester.pumpWidget(
+          await _wrapWithApp(
+            SingleChildScrollView(child: SizedBox(height: 1000, child: dialog)),
+            language: 'en',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final strip = find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+        );
+        final stripRect = tester.getRect(strip);
+        final stripScrollable = find
+            .descendant(of: strip, matching: find.byType(Scrollable))
+            .first;
+        final stripState = tester.state<ScrollableState>(stripScrollable);
+        final list = find.byType(ListView).first;
+        final listScrollable = find
+            .descendant(of: list, matching: find.byType(Scrollable))
+            .first;
+        final listPixels = tester
+            .state<ScrollableState>(listScrollable)
+            .position
+            .pixels;
+        final ancestorScrollable = find
+            .ancestor(of: strip, matching: find.byType(Scrollable))
+            .first;
+        final ancestorState = tester.state<ScrollableState>(ancestorScrollable);
+        final ancestorPixels = ancestorState.position.pixels;
+
+        await tester.drag(
+          strip,
+          const Offset(-140, 0),
+          kind: PointerDeviceKind.touch,
+        );
+        await tester.pumpAndSettle();
+        expect(stripState.position.pixels, greaterThan(0));
+        final afterTouchPan = stripState.position.pixels;
+
+        await tester.drag(
+          strip,
+          const Offset(-180, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        expect(stripState.position.pixels, greaterThan(afterTouchPan));
+        final afterDrag = stripState.position.pixels;
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: stripRect.center,
+            scrollDelta: const Offset(160, 0),
+            device: 1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(stripState.position.pixels, greaterThan(afterDrag));
+
+        for (var i = 0; i < 12; i++) {
+          await tester.sendEventToBinding(
+            PointerScrollEvent(
+              position: stripRect.center,
+              scrollDelta: const Offset(0, 220),
+              device: 1,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        await tester.pumpAndSettle();
+        expect(stripState.position.pixels, stripState.position.maxScrollExtent);
+        expect(ancestorState.position.pixels, ancestorPixels);
+        expect(
+          tester.state<ScrollableState>(listScrollable).position.pixels,
+          listPixels,
+        );
+
+        final lastChip = find.byKey(const ValueKey('filter_chip_Source 14'));
+        expect(
+          tester.getRect(lastChip).right,
+          lessThanOrEqualTo(stripRect.right),
+        );
+        await tester.tap(lastChip);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilterChip>(lastChip).selected, isTrue);
+        expect(
+          tester
+              .widget<FilterChip>(find.byKey(const ValueKey('filter_chip_all')))
+              .selected,
+          isFalse,
+        );
+        expect(ancestorState.position.pixels, ancestorPixels);
+        expect(
+          tester.state<ScrollableState>(listScrollable).position.pixels,
+          listPixels,
+        );
+      },
+    );
+
+    testWidgets(
+      'mounted search indicator paints repeating spring contours and stops on success',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 1100);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final pending = Completer<List<AudioMatchCandidate>>();
+        await tester.pumpWidget(
+          await _wrapWithApp(
+            AudioMatchDialog(
+              currentMetadata: const AudioMetadata(
+                path: '/test.mp3',
+                format: 'mp3',
+                fileSize: 1000,
+                title: 'Sample',
+              ),
+              fileName: 'sample.mp3',
+              matcher: _PendingMatcher(pending.future),
+            ),
+            language: 'en',
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Searching...'), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is MorphingLoadingIndicator && widget.size == 28,
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+
+        final indicator = find.byWidgetPredicate(
+          (widget) => widget is MorphingLoadingIndicator && widget.size == 28,
+        );
+        final bounds = tester.getRect(indicator);
+        final frames = <({int shape, double progress, String path})>[];
+        MorphingLoadingIndicator.debugOnPaintedFrame = (frame) {
+          if (frame.size != 28) return;
+          final path = frame.path;
+          final metric = path.computeMetrics().single;
+          frames.add((
+            shape: frame.shapeIndex,
+            progress: frame.progress,
+            path: List.generate(16, (i) {
+              final point = metric
+                  .getTangentForOffset(metric.length * i / 16)!
+                  .position;
+              return '${point.dx.toStringAsFixed(2)},${point.dy.toStringAsFixed(2)}';
+            }).join('|'),
+          ));
+        };
+        addTearDown(() => MorphingLoadingIndicator.debugOnPaintedFrame = null);
+        for (var i = 0; i < 900; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(tester.getRect(indicator), bounds);
+        expect(frames.length, greaterThan(30));
+        expect(frames.map((frame) => frame.path).toSet().length, greaterThan(12));
+        expect(bounds.size, const Size(28, 28));
+        final midpoints = frames
+            .where((frame) => frame.progress >= .4 && frame.progress <= .6)
+            .toList();
+        final midpointOrder = midpoints.map((frame) => frame.shape).toList();
+        var expectedStage = 0;
+        for (final stage in midpointOrder) {
+          if (expectedStage < 4 && stage == expectedStage) {
+            expectedStage++;
+          } else if (expectedStage == 4 && stage == 0) {
+            expectedStage++;
+            break;
+          }
+        }
+        expect(expectedStage, 5, reason: 'Expected 0,1,2,3,0 spring midpoint order');
+        for (var stage = 0; stage < 4; stage++) {
+          final stageFrames = frames
+              .where((frame) => frame.shape == stage &&
+                  frame.progress >= .25 && frame.progress <= .75)
+              .toList();
+          expect(stageFrames.length, greaterThan(4));
+          expect(
+            stageFrames.map((frame) => frame.path).toSet().length,
+            greaterThan(2),
+            reason: 'Stage $stage must paint changing intermediate contours',
+          );
+          expect(
+            midpoints.where((frame) => frame.shape == stage).length,
+            greaterThanOrEqualTo(2),
+            reason: 'Stage $stage must repeat in a later cycle',
+          );
+        }
+        expect(
+          midpoints.map((frame) => frame.path).toSet().length,
+          greaterThanOrEqualTo(4),
+          reason: 'Expected four distinguishable painted midpoint contours',
+        );
+        expect(tester.takeException(), isNull);
+
+        pending.complete(const []);
+        await tester.pumpAndSettle();
+        expect(find.byType(MorphingLoadingIndicator), findsNothing);
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'search status is concise in all locales and failure stops motion',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        var paintedFrames = 0;
+        MorphingLoadingIndicator.debugOnPaintedFrame = (_) => paintedFrames++;
+        addTearDown(() => MorphingLoadingIndicator.debugOnPaintedFrame = null);
+
+        for (final localizedStatus in const {
+          'en': 'Searching...',
+          'ja': '検索中...',
+          'zh': '正在搜索...',
+        }.entries) {
+          final pending = Completer<List<AudioMatchCandidate>>();
+          await tester.pumpWidget(
+            await _wrapWithApp(
+              AudioMatchDialog(
+                key: ValueKey('search-status-${localizedStatus.key}'),
+                currentMetadata: const AudioMetadata(
+                  path: '/test.mp3',
+                  format: 'mp3',
+                  fileSize: 1000,
+                  title: 'Sample',
+                ),
+                fileName: 'sample.mp3',
+                matcher: _PendingMatcher(pending.future),
+              ),
+              language: localizedStatus.key,
+            ),
+          );
+          await tester.pump();
+          await tester.pump();
+          expect(find.text(localizedStatus.value), findsOneWidget);
+          expect(find.byType(MorphingLoadingIndicator), findsNWidgets(2));
+          final framesAtCompletion = paintedFrames;
+          pending.complete(const []);
+          await tester.pumpAndSettle();
+          expect(find.byType(MorphingLoadingIndicator), findsNothing);
+          await tester.pump(const Duration(seconds: 1));
+          expect(paintedFrames, framesAtCompletion);
+        }
+
+        final failed = Completer<List<AudioMatchCandidate>>();
+        await tester.pumpWidget(
+          await _wrapWithApp(
+            AudioMatchDialog(
+              key: const ValueKey('search-status-failure'),
+              currentMetadata: const AudioMetadata(
+                path: '/test.mp3',
+                format: 'mp3',
+                fileSize: 1000,
+                title: 'Sample',
+              ),
+              fileName: 'sample.mp3',
+              matcher: _PendingMatcher(failed.future),
+            ),
+            language: 'en',
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Searching...'), findsOneWidget);
+        expect(find.byType(MorphingLoadingIndicator), findsNWidgets(2));
+        final framesAtFailure = paintedFrames;
+        failed.completeError(Exception('search failed'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MorphingLoadingIndicator), findsNothing);
+        await tester.pump(const Duration(seconds: 1));
+        expect(paintedFrames, framesAtFailure);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('opens search results surface from Audio Tag Editor tool', (
       tester,
     ) async {
