@@ -494,5 +494,525 @@ Sleep in heavenly peace.
 
       tempDir.deleteSync(recursive: true);
     });
+
+    testWidgets(
+      'source chips reflect returned sources using pure-text FilterChip with no Image/Icon/logo in subtree',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final qqCandidate = AudioMatchCandidate(
+          id: 'qq_1',
+          title: 'QQ Track Song',
+          artist: 'QQ Artist',
+          album: 'QQ Album',
+          year: '2021',
+          trackNumber: '1',
+          coverUrl: 'https://example.com/qq.jpg',
+          lyrics: 'QQ lyrics',
+          source: 'QQ Music',
+          score: 0.95,
+          confidence: MatchConfidence.high,
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final kuwoCandidate = AudioMatchCandidate(
+          id: 'kuwo_1',
+          title: 'Kuwo Melody Song',
+          artist: 'Kuwo Artist',
+          album: 'Kuwo Album',
+          year: '2020',
+          trackNumber: '2',
+          coverUrl: 'https://example.com/kuwo.jpg',
+          lyrics: 'Kuwo lyrics',
+          source: 'Kuwo Music',
+          score: 0.88,
+          confidence: MatchConfidence.medium,
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final neteaseCandidate = AudioMatchCandidate(
+          id: 'netease_1',
+          title: 'NetEase Harmony Song',
+          artist: 'NetEase Artist',
+          album: 'NetEase Album',
+          year: '2019',
+          trackNumber: '3',
+          coverUrl: 'https://example.com/netease.jpg',
+          lyrics: 'NetEase lyrics',
+          source: 'NetEase Cloud Music',
+          score: 0.82,
+          confidence: MatchConfidence.medium,
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final lrclibCandidate = AudioMatchCandidate(
+          id: 'lrclib_1',
+          title: 'LRCLIB Acoustic Song',
+          artist: 'LRCLIB Artist',
+          album: 'LRCLIB Album',
+          year: '2018',
+          trackNumber: '4',
+          coverUrl: 'https://example.com/lrclib.jpg',
+          lyrics: 'LRCLIB lyrics',
+          source: 'LRCLIB',
+          score: 0.75,
+          confidence: MatchConfidence.low,
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final matcher = TestMockMatcher(
+          candidates: [
+            qqCandidate,
+            kuwoCandidate,
+            neteaseCandidate,
+            lrclibCandidate,
+          ],
+        );
+
+        final dialog = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+
+        await tester.pumpWidget(await _wrapWithApp(dialog, language: 'en'));
+        await tester.pumpAndSettle();
+
+        final filterChips = find.byType(FilterChip);
+        expect(filterChips, findsNWidgets(5));
+
+        expect(find.text('Apple Music'), findsNothing);
+        expect(find.text('MusicBrainz'), findsNothing);
+
+        final expectedLabels = [
+          'All',
+          'QQ Music',
+          'Kuwo Music',
+          'NetEase Cloud Music',
+          'LRCLIB',
+        ];
+        for (final label in expectedLabels) {
+          final chip = find.ancestor(
+            of: find.text(label),
+            matching: find.byType(FilterChip),
+          );
+          expect(chip, findsOneWidget);
+
+          expect(
+            find.descendant(of: chip, matching: find.byType(Icon)),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: chip, matching: find.byType(Image)),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: chip, matching: find.byType(IconButton)),
+            findsNothing,
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'filters candidate list immediately for at least three sources and All restores all',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final qq1 = AudioMatchCandidate(
+          id: 'qq_1',
+          title: 'QQ Track Alpha',
+          artist: 'QQ Artist',
+          album: 'QQ Album',
+          year: '2021',
+          source: 'QQ Music',
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+        final kuwo = AudioMatchCandidate(
+          id: 'kuwo_1',
+          title: 'Kuwo Melody Song',
+          artist: 'Kuwo Artist',
+          album: 'Kuwo Album',
+          year: '2020',
+          source: 'Kuwo Music',
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+        final netease = AudioMatchCandidate(
+          id: 'netease_1',
+          title: 'NetEase Harmony Song',
+          artist: 'NetEase Artist',
+          album: 'NetEase Album',
+          year: '2019',
+          source: 'NetEase Cloud Music',
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final matcher = TestMockMatcher(candidates: [qq1, kuwo, netease]);
+
+        final dialog = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+
+        await tester.pumpWidget(await _wrapWithApp(dialog, language: 'en'));
+        await tester.pumpAndSettle();
+
+        Finder inList(String text) => find.descendant(
+          of: find.byType(ListView),
+          matching: find.text(text),
+        );
+
+        expect(inList('QQ Track Alpha'), findsOneWidget);
+        expect(inList('Kuwo Melody Song'), findsOneWidget);
+        expect(inList('NetEase Harmony Song'), findsOneWidget);
+
+        // Source 1: QQ Music
+        await tester.tap(find.byKey(const ValueKey('filter_chip_QQ Music')));
+        await tester.pumpAndSettle();
+
+        expect(inList('QQ Track Alpha'), findsOneWidget);
+        expect(inList('Kuwo Melody Song'), findsNothing);
+        expect(inList('NetEase Harmony Song'), findsNothing);
+
+        // Source 2: Kuwo Music
+        await tester.tap(find.byKey(const ValueKey('filter_chip_Kuwo Music')));
+        await tester.pumpAndSettle();
+
+        expect(inList('QQ Track Alpha'), findsNothing);
+        expect(inList('Kuwo Melody Song'), findsOneWidget);
+        expect(inList('NetEase Harmony Song'), findsNothing);
+
+        // Source 3: NetEase Cloud Music
+        final neteaseChip = find.byKey(
+          const ValueKey('filter_chip_NetEase Cloud Music'),
+        );
+        await tester.ensureVisible(neteaseChip);
+        await tester.tap(neteaseChip);
+        await tester.pumpAndSettle();
+
+        expect(inList('QQ Track Alpha'), findsNothing);
+        expect(inList('Kuwo Melody Song'), findsNothing);
+        expect(inList('NetEase Harmony Song'), findsOneWidget);
+
+        // All restores
+        final allChip = find.byKey(const ValueKey('filter_chip_all'));
+        await tester.ensureVisible(allChip);
+        await tester.tap(allChip);
+        await tester.pumpAndSettle();
+
+        expect(inList('QQ Track Alpha'), findsOneWidget);
+        expect(inList('Kuwo Melody Song'), findsOneWidget);
+        expect(inList('NetEase Harmony Song'), findsOneWidget);
+
+        // Deselecting active chip also restores all
+        final kuwoChip = find.byKey(const ValueKey('filter_chip_Kuwo Music'));
+        await tester.ensureVisible(kuwoChip);
+        await tester.tap(kuwoChip);
+        await tester.pumpAndSettle();
+        expect(inList('Kuwo Melody Song'), findsOneWidget);
+        expect(inList('QQ Track Alpha'), findsNothing);
+
+        await tester.ensureVisible(kuwoChip);
+        await tester.tap(kuwoChip);
+        await tester.pumpAndSettle();
+        expect(inList('QQ Track Alpha'), findsOneWidget);
+        expect(inList('Kuwo Melody Song'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'preserves candidate selection, field toggles, and apply behavior when filtering',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final qq = AudioMatchCandidate(
+          id: 'qq_1',
+          title: 'QQ Track Alpha',
+          artist: 'QQ Artist',
+          album: 'QQ Album',
+          year: '2021',
+          source: 'QQ Music',
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+        final kuwo = AudioMatchCandidate(
+          id: 'kuwo_1',
+          title: 'Kuwo Melody Song',
+          artist: 'Kuwo Artist',
+          album: 'Kuwo Album',
+          year: '2020',
+          source: 'Kuwo Music',
+          metadataProvenance: const ContentProvenance.openMetadata(),
+          coverPermission: const ContentProvenance.openMetadata(),
+          lyricsPermission: const ContentProvenance.openMetadata(),
+        );
+
+        final matcher = TestMockMatcher(candidates: [qq, kuwo]);
+
+        AudioMatchResult? result;
+        final dialog = Builder(
+          builder: (ctx) => FilledButton(
+            onPressed: () async {
+              result = await AudioMatchDialog.show(
+                ctx,
+                currentMetadata: const AudioMetadata(
+                  path: '/test.mp3',
+                  format: 'mp3',
+                  fileSize: 1000,
+                  title: 'Sample',
+                ),
+                fileName: 'sample.mp3',
+                matcher: matcher,
+              );
+            },
+            child: const Text('Open'),
+          ),
+        );
+
+        await tester.pumpWidget(await _wrapWithApp(dialog, language: 'en'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.text('Kuwo Melody Song'),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Deselect All'));
+        await tester.tap(find.text('Deselect All'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('filter_chip_Kuwo Music')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('filter_chip_all')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Apply to Draft'));
+        await tester.pumpAndSettle();
+
+        expect(result, isNotNull);
+        expect(result!.candidate.id, equals('kuwo_1'));
+        expect(result!.selection.applyTitle, isFalse);
+        expect(result!.selection.applyArtist, isFalse);
+      },
+    );
+
+    testWidgets(
+      'horizontally scrollable row renders without overflow on desktop and 390x844 mobile',
+      (tester) async {
+        final sources = [
+          'QQ Music',
+          'Kuwo Music',
+          'NetEase Cloud Music',
+          'LRCLIB',
+          'MusicBrainz',
+          'Apple Music',
+        ];
+        final candidates = sources
+            .map(
+              (s) => AudioMatchCandidate(
+                id: 'c_$s',
+                title: 'Song from $s',
+                source: s,
+                metadataProvenance: const ContentProvenance.openMetadata(),
+                coverPermission: const ContentProvenance.openMetadata(),
+                lyricsPermission: const ContentProvenance.openMetadata(),
+              ),
+            )
+            .toList();
+
+        final matcher = TestMockMatcher(candidates: candidates);
+
+        // 1. Desktop layout (1280x800)
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final dialogDesktop = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+
+        await tester.pumpWidget(
+          await _wrapWithApp(dialogDesktop, language: 'en'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final horizontalScrollFinder = find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        );
+        expect(horizontalScrollFinder, findsOneWidget);
+        await tester.drag(horizontalScrollFinder, const Offset(-200, 0));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // 2. Mobile layout (390x844)
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        final dialogMobile = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+
+        await tester.pumpWidget(
+          await _wrapWithApp(dialogMobile, language: 'en'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final mobileScrollFinder = find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        );
+        expect(mobileScrollFinder, findsOneWidget);
+        await tester.drag(mobileScrollFinder, const Offset(-200, 0));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'localized labels render on All chip in English, Japanese, and Simplified Chinese',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final matcher = TestMockMatcher(
+          candidates: [
+            AudioMatchCandidate(
+              id: 'c1',
+              title: 'Track',
+              source: 'MusicBrainz',
+              metadataProvenance: const ContentProvenance.openMetadata(),
+              coverPermission: const ContentProvenance.openMetadata(),
+              lyricsPermission: const ContentProvenance.openMetadata(),
+            ),
+          ],
+        );
+
+        // English
+        final dialogEn = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+        await tester.pumpWidget(await _wrapWithApp(dialogEn, language: 'en'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('filter_chip_all')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('filter_chip_all')),
+            matching: find.text('All'),
+          ),
+          findsOneWidget,
+        );
+
+        // Japanese
+        final dialogJa = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+        await tester.pumpWidget(await _wrapWithApp(dialogJa, language: 'ja'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('filter_chip_all')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('filter_chip_all')),
+            matching: find.text('すべて'),
+          ),
+          findsOneWidget,
+        );
+
+        // Simplified Chinese
+        final dialogZh = AudioMatchDialog(
+          currentMetadata: const AudioMetadata(
+            path: '/test.mp3',
+            format: 'mp3',
+            fileSize: 1000,
+            title: 'Sample',
+          ),
+          fileName: 'sample.mp3',
+          matcher: matcher,
+        );
+        await tester.pumpWidget(await _wrapWithApp(dialogZh, language: 'zh'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('filter_chip_all')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('filter_chip_all')),
+            matching: find.text('全部'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

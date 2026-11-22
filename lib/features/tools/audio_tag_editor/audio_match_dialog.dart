@@ -72,10 +72,27 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
   AudioMatchCandidate? _selectedCandidate;
   Uint8List? _previewCoverBytes;
   bool _isLoadingCover = false;
+  String? _selectedSource;
 
   late MatchFieldSelection _selection;
   bool _applyToAll = false;
   int _mobileTabIndex = 0; // 0: Candidates, 1: Inspect & Select
+
+  List<String> get _returnedSources {
+    final sources = <String>[];
+    for (final c in _candidates) {
+      final s = c.source.trim();
+      if (s.isNotEmpty && !sources.contains(s)) {
+        sources.add(s);
+      }
+    }
+    return sources;
+  }
+
+  List<AudioMatchCandidate> get _displayedCandidates {
+    if (_selectedSource == null) return _candidates;
+    return _candidates.where((c) => c.source.trim() == _selectedSource).toList();
+  }
 
   @override
   void initState() {
@@ -112,6 +129,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       _candidates = [];
       _selectedCandidate = null;
       _previewCoverBytes = null;
+      _selectedSource = null;
     });
 
     try {
@@ -127,6 +145,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       setState(() {
         _isLoading = false;
         _candidates = results;
+        _selectedSource = null;
         if (results.isNotEmpty) {
           _selectedCandidate = results.first;
           _selection = MatchFieldSelection(
@@ -174,6 +193,86 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       _previewCoverBytes = bytes;
       _isLoadingCover = false;
     });
+  }
+
+  void _onSelectSource(String? source) {
+    setState(() {
+      _selectedSource = source;
+      final displayed = _displayedCandidates;
+      if (_selectedCandidate == null ||
+          !displayed.any((c) => c.id == _selectedCandidate!.id)) {
+        if (displayed.isNotEmpty) {
+          final first = displayed.first;
+          _selectedCandidate = first;
+          _selection = MatchFieldSelection(
+            applyTitle: true,
+            applyArtist: true,
+            applyAlbum: true,
+            applyAlbumArtist: true,
+            applyYear: true,
+            applyTrackNumber: true,
+            applyCover: first.hasCover,
+            applyLyrics: first.hasLyrics,
+          );
+        }
+      }
+    });
+
+    if (_selectedCandidate != null && _selectedCandidate!.hasCover) {
+      _loadCoverForCandidate(_selectedCandidate!);
+    }
+  }
+
+  Widget _buildSourceFilterRow(L10n l10n, ColorScheme scheme) {
+    final sources = _returnedSources;
+    if (sources.isEmpty) return const SizedBox.shrink();
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          FilterChip(
+            key: const ValueKey('filter_chip_all'),
+            label: Text(l10n.filterAll),
+            selected: _selectedSource == null,
+            showCheckmark: false,
+            elevation: 0,
+            pressElevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            side: BorderSide(
+              color: _selectedSource == null
+                  ? scheme.primary.withValues(alpha: 0.5)
+                  : scheme.outlineVariant.withValues(alpha: 0.2),
+            ),
+            onSelected: (_) => _onSelectSource(null),
+          ),
+          for (final source in sources) ...[
+            const SizedBox(width: 8),
+            FilterChip(
+              key: ValueKey('filter_chip_$source'),
+              label: Text(source),
+              selected: _selectedSource == source,
+              showCheckmark: false,
+              elevation: 0,
+              pressElevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              side: BorderSide(
+                color: _selectedSource == source
+                    ? scheme.primary.withValues(alpha: 0.5)
+                    : scheme.outlineVariant.withValues(alpha: 0.2),
+              ),
+              onSelected: (selected) {
+                _onSelectSource(selected ? source : null);
+              },
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   void _onSelectCandidate(AudioMatchCandidate candidate) {
@@ -383,7 +482,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           segments: [
             ButtonSegment(
               value: 0,
-              label: Text('${l10n.candidateListTitle} (${_candidates.length})'),
+              label: Text(
+                '${l10n.candidateListTitle} (${_displayedCandidates.length})',
+              ),
               icon: useCompactTabs
                   ? null
                   : const Icon(Icons.format_list_bulleted_rounded, size: 16),
@@ -497,21 +598,32 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.15),
-        ),
-      ),
-      child: ListView.separated(
-        padding: const EdgeInsets.all(8),
-        itemCount: _candidates.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 6),
-        itemBuilder: (context, index) {
-          final candidate = _candidates[index];
-          final isSelected = _selectedCandidate?.id == candidate.id;
+    final displayedCandidates = _displayedCandidates;
+    final sources = _returnedSources;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (sources.isNotEmpty) ...[
+          _buildSourceFilterRow(l10n, scheme),
+          const SizedBox(height: 8),
+        ],
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.15),
+              ),
+            ),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(8),
+              itemCount: displayedCandidates.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final candidate = displayedCandidates[index];
+                final isSelected = _selectedCandidate?.id == candidate.id;
 
           return Card(
             elevation: isSelected ? 1 : 0,
@@ -564,20 +676,24 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                         ),
                         const SizedBox(width: 6),
                         // Source provider badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            candidate.source,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: scheme.onSurfaceVariant,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              candidate.source,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
@@ -657,7 +773,10 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           );
         },
       ),
-    );
+    ),
+  ),
+],
+);
   }
 
   Widget _buildPermissionPill({
