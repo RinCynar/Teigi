@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:teigi/core/audio_tags/conversion_metadata_preserver.dart';
 import 'package:teigi/core/domain/conversion_error.dart';
 import 'package:teigi/core/ffmpeg/engine/ffmpeg_engine.dart';
 import 'package:teigi/core/ffmpeg/ffmpeg_command.dart';
@@ -26,11 +27,16 @@ import 'package:teigi/providers/settings_provider.dart';
 /// 手动启动模式：导入文件、设置格式后点击「开始转换」才会调度。
 /// 并发数由设置决定；剩余时间基于滑动窗口平均速度估算。
 class ConversionEngine {
-  ConversionEngine({required this.ref, Logger? logger})
-    : _logger = logger ?? Logger();
+  ConversionEngine({
+    required this.ref,
+    Logger? logger,
+    ConversionMetadataCopier? metadataCopier,
+  }) : _logger = logger ?? Logger(),
+       _metadataCopier = metadataCopier ?? ConversionMetadataPreserver.preserve;
 
   final Ref ref;
   final Logger _logger;
+  final ConversionMetadataCopier _metadataCopier;
 
   /// 运行中的任务 id -> 对应引擎任务句柄。
   final Map<String, FfmpegTaskHandle> _running = {};
@@ -38,6 +44,7 @@ class ConversionEngine {
   /// 已被 [_runTask] 领取、尚未注册进 [_running] 的任务。
   /// 登记是同步的：调度器据此跳过这些任务，避免 await 窗口期内重复启动。
   final Set<String> _starting = {};
+  final Set<String> _cancelled = {};
   final TaskScheduler _scheduler = const TaskScheduler();
   StreamSubscription<ForegroundAction>? _foregroundSubscription;
   bool _disposed = false;
@@ -80,6 +87,7 @@ class ConversionEngine {
   /// 停止处理：终止所有运行中的进程。
   void stop() {
     _setRunning(false);
+    _cancelled.addAll(_starting);
     for (final task in _running.values) {
       unawaited(task.cancel());
     }
@@ -89,6 +97,7 @@ class ConversionEngine {
   void dispose() {
     _disposed = true;
     _started = false;
+    _cancelled.addAll(_starting);
     _foregroundSubscription?.cancel();
     _foregroundSubscription = null;
     for (final task in _running.values) {
@@ -267,6 +276,24 @@ class ConversionEngine {
       final current = notifier.taskById(task.id) ?? effectiveTask;
 
       if (result.isSuccess) {
+        if (result.outputPath != null &&
+            task.source.mediaType.name == 'audio') {
+          final copyResult = await _metadataCopier(
+            sourcePath: task.source.path,
+            outputPath: result.outputPath!,
+          );
+          if (copyResult == ConversionMetadataResult.failed) {
+            _logger.w(
+              'Metadata copy failed; keeping converted audio: ${result.outputPath}',
+            );
+          }
+        }
+        if (_cancelled.contains(task.id) || !_started || _disposed) {
+          notifier.updateTask(
+            current.copyWith(status: TaskStatus.canceled, completedAt: null),
+          );
+          return;
+        }
         notifier.updateTask(
           current.copyWith(
             status: TaskStatus.completed,
@@ -319,6 +346,7 @@ class ConversionEngine {
       );
       _logger.e('转换异常: ${task.source.path}', error: e, stackTrace: stackTrace);
     } finally {
+      _cancelled.remove(task.id);
       _starting.remove(task.id);
       _schedule();
     }

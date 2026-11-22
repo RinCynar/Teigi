@@ -36,6 +36,7 @@ class _TestMaterialLocalizationsDelegate
   bool shouldReload(_TestMaterialLocalizationsDelegate old) => false;
 }
 
+
 class _TestCupertinoLocalizationsDelegate
     extends LocalizationsDelegate<CupertinoLocalizations> {
   const _TestCupertinoLocalizationsDelegate();
@@ -1427,11 +1428,17 @@ Sleep in heavenly peace.
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    Future<void> waitForPreview() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 500)),
-      );
-      await tester.pumpAndSettle();
+    Future<void> waitForPreview(Finder expected, {bool absent = false}) async {
+      const timeout = Duration(seconds: 5);
+      const interval = Duration(milliseconds: 50);
+      var elapsed = Duration.zero;
+      bool ready() => expected.evaluate().isEmpty == absent;
+      while (!ready() && elapsed < timeout) {
+        await tester.runAsync(() => Future<void>.delayed(interval));
+        await tester.pump();
+        elapsed += interval;
+      }
+      expect(ready(), isTrue, reason: 'Preview was not ready within $timeout');
     }
 
     final formatControl = find.byType(DropdownButtonFormField<LyricsFormat>);
@@ -1440,20 +1447,21 @@ Sleep in heavenly peace.
     await tester.pumpAndSettle();
     await tester.tap(find.text('Word by word').last);
     await tester.pumpAndSettle();
-    await waitForPreview();
-    expect(find.textContaining('<00:01.00>头发'), findsOneWidget);
+    await waitForPreview(find.textContaining('<00:01.00>头发'));
 
     await tester.tap(formatControl);
     await tester.pumpAndSettle();
     await tester.tap(find.text('TTML').last);
     await tester.pumpAndSettle();
-    await waitForPreview();
-    expect(find.textContaining('begin="00:01.500" end="00:02.000"'), findsOneWidget);
+    await waitForPreview(
+      find.textContaining('begin="00:01.500" end="00:02.000"'),
+    );
 
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
-    await waitForPreview();
-    expect(find.textContaining('<br/><span data-teigi-bilingual="true">'), findsOneWidget);
+    await waitForPreview(
+      find.textContaining('<br/><span data-teigi-bilingual="true">'),
+    );
 
     final layoutControl = find.byType(DropdownButtonFormField<BilingualLayout>);
     await tester.ensureVisible(layoutControl);
@@ -1461,9 +1469,14 @@ Sleep in heavenly peace.
     await tester.pumpAndSettle();
     await tester.tap(find.text('Merged on one line').last);
     await tester.pumpAndSettle();
-    await waitForPreview();
-    expect(find.textContaining('<br/>'), findsNothing);
-    expect(find.textContaining(' data-teigi-bilingual="true">头发</span>'), findsOneWidget);
+    await waitForPreview(
+      find.textContaining(' data-teigi-bilingual="true">头发</span>'),
+    );
+    await waitForPreview(find.textContaining('<br/>'), absent: true);
+    expect(
+      find.textContaining(' data-teigi-bilingual="true">头发</span>'),
+      findsOneWidget,
+    );
 
     final scriptControl = find.byType(DropdownButtonFormField<ChineseScript>);
     await tester.ensureVisible(scriptControl);
@@ -1471,13 +1484,17 @@ Sleep in heavenly peace.
     await tester.pumpAndSettle();
     await tester.tap(find.text('Traditional Chinese').last);
     await tester.pumpAndSettle();
-    await waitForPreview();
+    await waitForPreview(find.textContaining('\u982d\u9aee'));
     final visibleText = tester
         .widgetList<Text>(find.byType(Text))
         .map((text) => text.data)
         .whereType<String>()
         .join(' | ');
-    expect(find.textContaining('\u982d\u9aee'), findsOneWidget, reason: visibleText);
+    expect(
+      find.textContaining('\u982d\u9aee'),
+      findsOneWidget,
+      reason: visibleText,
+    );
     final preview = tester.widget<Text>(find.textContaining('<tt xmlns='));
     final previewLyrics = preview.data!;
     await tester.tap(find.text('Apply to Draft'));
@@ -1558,4 +1575,3 @@ Sleep in heavenly peace.
     expect(tester.takeException(), isNull);
   });
 }
-
