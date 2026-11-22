@@ -531,14 +531,34 @@ void main() {
       expect(AudioTagMatcher.usesIsolateWorker, isTrue);
     });
 
-    test('default providers include NetEase, MusicBrainz, and LRCLIB', () {
+    test('default providers include all ported Lyrico sources and MusicBrainz/LRCLIB', () {
       final matcher = AudioTagMatcher();
-      expect(matcher.providers.length, equals(3));
+      expect(matcher.providers.length, equals(16));
       expect(matcher.providers[0], isA<NeteaseMetadataProvider>());
       expect(matcher.providers[0].id, equals('netease'));
       expect(matcher.providers[0].displayName, equals('NetEase Cloud Music'));
-      expect(matcher.providers[1].id, equals('musicbrainz'));
-      expect(matcher.providers[2].id, equals('lrclib'));
+      final ids = matcher.providers.map((p) => p.id).toList();
+      expect(
+        ids,
+        containsAll([
+          'netease',
+          'qq',
+          'kuwo',
+          'lrcred',
+          'unison',
+          'simpmusic',
+          'musicbrainz',
+          'lrclib',
+          'lunabeat',
+          'amll',
+          'apple',
+          'lrcshare',
+          'kugou',
+          'soda',
+          'musixmatch',
+          'petitlyrics',
+        ]),
+      );
     });
 
     test('cross-enrichment retains candidates from NetEase when MB and LRCLIB are present', () async {

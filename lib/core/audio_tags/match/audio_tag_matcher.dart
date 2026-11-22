@@ -4,10 +4,23 @@ import 'dart:typed_data';
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 import 'package:teigi/core/audio_tags/match/match_ranker.dart';
 import 'package:teigi/core/audio_tags/match/musicbrainz_rate_limiter.dart';
+import 'package:teigi/core/audio_tags/match/providers/amll_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/apple_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/audio_metadata_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/kugou_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/kuwo_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/lrclib_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/lrcred_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/lrcshare_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/lunabeat_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/musicbrainz_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/musixmatch_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/netease_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/petitlyrics_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/qq_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/simpmusic_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/soda_provider.dart';
+import 'package:teigi/core/audio_tags/match/providers/unison_provider.dart';
 
 /// Configuration options for the background matcher worker isolate.
 ///
@@ -17,14 +30,46 @@ class MatcherWorkerConfig {
   final String? musicbrainzBaseUrl;
   final String? coverBaseUrl;
   final String? lrclibBaseUrl;
+  final String? qqSearchBaseUrl;
+  final String? qqLyricBaseUrl;
+  final String? kuwoSearchBaseUrl;
+  final String? kuwoLyricBaseUrl;
+  final String? lrcredBaseUrl;
+  final String? unisonBaseUrl;
+  final String? simpmusicBaseUrl;
+  final String? lunabeatBaseUrl;
+  final String? amllBaseUrl;
+  final String? appleBaseUrl;
+  final String? lrcshareBaseUrl;
+  final String? kugouBaseUrl;
+  final String? sodaBaseUrl;
+  final String? musixmatchBaseUrl;
+  final String? petitlyricsBaseUrl;
   final String? rateLimiterLockPath;
+  final List<String>? enabledProviderIds;
 
   const MatcherWorkerConfig({
     this.neteaseBaseUrl,
     this.musicbrainzBaseUrl,
     this.coverBaseUrl,
     this.lrclibBaseUrl,
+    this.qqSearchBaseUrl,
+    this.qqLyricBaseUrl,
+    this.kuwoSearchBaseUrl,
+    this.kuwoLyricBaseUrl,
+    this.lrcredBaseUrl,
+    this.unisonBaseUrl,
+    this.simpmusicBaseUrl,
+    this.lunabeatBaseUrl,
+    this.amllBaseUrl,
+    this.appleBaseUrl,
+    this.lrcshareBaseUrl,
+    this.kugouBaseUrl,
+    this.sodaBaseUrl,
+    this.musixmatchBaseUrl,
+    this.petitlyricsBaseUrl,
     this.rateLimiterLockPath,
+    this.enabledProviderIds,
   });
 }
 
@@ -89,16 +134,43 @@ class AudioTagMatcher {
   }) : _customProviders = providers;
 
   /// Default providers exposed for inspection or custom composition.
-  List<AudioMetadataProvider> get providers =>
-      _customProviders ??
-      [
-        NeteaseMetadataProvider(baseUrl: workerConfig?.neteaseBaseUrl),
-        MusicBrainzMetadataProvider(
-          baseUrl: workerConfig?.musicbrainzBaseUrl,
-          coverBaseUrl: workerConfig?.coverBaseUrl,
-        ),
-        LrclibMetadataProvider(baseUrl: workerConfig?.lrclibBaseUrl),
-      ];
+  List<AudioMetadataProvider> get providers {
+    if (_customProviders != null) return _customProviders;
+    final all = <AudioMetadataProvider>[
+      NeteaseMetadataProvider(baseUrl: workerConfig?.neteaseBaseUrl),
+      QqMetadataProvider(
+        searchBaseUrl: workerConfig?.qqSearchBaseUrl,
+        lyricBaseUrl: workerConfig?.qqLyricBaseUrl,
+      ),
+      KuwoMetadataProvider(
+        searchBaseUrl: workerConfig?.kuwoSearchBaseUrl,
+        lyricBaseUrl: workerConfig?.kuwoLyricBaseUrl,
+      ),
+      LrcRedMetadataProvider(baseUrl: workerConfig?.lrcredBaseUrl),
+      UnisonMetadataProvider(baseUrl: workerConfig?.unisonBaseUrl),
+      SimpMusicMetadataProvider(baseUrl: workerConfig?.simpmusicBaseUrl),
+      MusicBrainzMetadataProvider(
+        baseUrl: workerConfig?.musicbrainzBaseUrl,
+        coverBaseUrl: workerConfig?.coverBaseUrl,
+      ),
+      LrclibMetadataProvider(baseUrl: workerConfig?.lrclibBaseUrl),
+      LunaBeatMetadataProvider(baseUrl: workerConfig?.lunabeatBaseUrl),
+      AmllMetadataProvider(baseUrl: workerConfig?.amllBaseUrl),
+      AppleMetadataProvider(baseUrl: workerConfig?.appleBaseUrl),
+      LrcShareMetadataProvider(baseUrl: workerConfig?.lrcshareBaseUrl),
+      KugouMetadataProvider(searchBaseUrl: workerConfig?.kugouBaseUrl),
+      SodaMetadataProvider(searchBaseUrl: workerConfig?.sodaBaseUrl),
+      MusixmatchMetadataProvider(baseUrl: workerConfig?.musixmatchBaseUrl),
+      PetitLyricsMetadataProvider(baseUrl: workerConfig?.petitlyricsBaseUrl),
+    ];
+
+    if (workerConfig?.enabledProviderIds != null) {
+      return all
+          .where((p) => workerConfig!.enabledProviderIds!.contains(p.id))
+          .toList();
+    }
+    return all;
+  }
 
   /// Evidence flag demonstrating off-UI isolate worker execution for online matching and ranking.
   static bool get usesIsolateWorker => true;
@@ -158,6 +230,23 @@ class AudioTagMatcher {
     final netease = NeteaseMetadataProvider(
       baseUrl: params.config?.neteaseBaseUrl,
     );
+    final qq = QqMetadataProvider(
+      searchBaseUrl: params.config?.qqSearchBaseUrl,
+      lyricBaseUrl: params.config?.qqLyricBaseUrl,
+    );
+    final kuwo = KuwoMetadataProvider(
+      searchBaseUrl: params.config?.kuwoSearchBaseUrl,
+      lyricBaseUrl: params.config?.kuwoLyricBaseUrl,
+    );
+    final lrcred = LrcRedMetadataProvider(
+      baseUrl: params.config?.lrcredBaseUrl,
+    );
+    final unison = UnisonMetadataProvider(
+      baseUrl: params.config?.unisonBaseUrl,
+    );
+    final simpmusic = SimpMusicMetadataProvider(
+      baseUrl: params.config?.simpmusicBaseUrl,
+    );
     final mbRateLimiter = params.config?.rateLimiterLockPath != null
         ? MusicBrainzRateLimiter(
             customLockFile: File(params.config!.rateLimiterLockPath!),
@@ -171,12 +260,120 @@ class AudioTagMatcher {
     final lrclib = LrclibMetadataProvider(
       baseUrl: params.config?.lrclibBaseUrl,
     );
+    final lunabeat = LunaBeatMetadataProvider(
+      baseUrl: params.config?.lunabeatBaseUrl,
+    );
+    final amll = AmllMetadataProvider(
+      baseUrl: params.config?.amllBaseUrl,
+    );
+    final apple = AppleMetadataProvider(
+      baseUrl: params.config?.appleBaseUrl,
+    );
+    final lrcshare = LrcShareMetadataProvider(
+      baseUrl: params.config?.lrcshareBaseUrl,
+    );
+    final kugou = KugouMetadataProvider(
+      searchBaseUrl: params.config?.kugouBaseUrl,
+    );
+    final soda = SodaMetadataProvider(
+      searchBaseUrl: params.config?.sodaBaseUrl,
+    );
+    final musixmatch = MusixmatchMetadataProvider(
+      baseUrl: params.config?.musixmatchBaseUrl,
+    );
+    final petitlyrics = PetitLyricsMetadataProvider(
+      baseUrl: params.config?.petitlyricsBaseUrl,
+    );
 
-    final workerProviders = <AudioMetadataProvider>[
+    final allProviders = <AudioMetadataProvider>[
       netease,
+      qq,
+      kuwo,
+      lrcred,
+      unison,
+      simpmusic,
       musicbrainz,
       lrclib,
+      lunabeat,
+      amll,
+      apple,
+      lrcshare,
+      kugou,
+      soda,
+      musixmatch,
+      petitlyrics,
     ];
+
+    final List<AudioMetadataProvider> workerProviders;
+    if (params.config?.enabledProviderIds != null) {
+      workerProviders = allProviders
+          .where((p) => params.config!.enabledProviderIds!.contains(p.id))
+          .toList();
+    } else if (params.config != null) {
+      final cfg = params.config!;
+      final hasSpecificMock = cfg.neteaseBaseUrl != null ||
+          cfg.musicbrainzBaseUrl != null ||
+          cfg.lrclibBaseUrl != null ||
+          cfg.qqSearchBaseUrl != null ||
+          cfg.kuwoSearchBaseUrl != null ||
+          cfg.lrcredBaseUrl != null ||
+          cfg.unisonBaseUrl != null ||
+          cfg.simpmusicBaseUrl != null ||
+          cfg.lunabeatBaseUrl != null ||
+          cfg.amllBaseUrl != null ||
+          cfg.appleBaseUrl != null ||
+          cfg.lrcshareBaseUrl != null ||
+          cfg.kugouBaseUrl != null ||
+          cfg.sodaBaseUrl != null ||
+          cfg.musixmatchBaseUrl != null ||
+          cfg.petitlyricsBaseUrl != null;
+
+      if (hasSpecificMock) {
+        workerProviders = allProviders.where((p) {
+          switch (p.id) {
+            case 'netease':
+              return cfg.neteaseBaseUrl != null;
+            case 'musicbrainz':
+              return cfg.musicbrainzBaseUrl != null;
+            case 'lrclib':
+              return cfg.lrclibBaseUrl != null;
+            case 'qq':
+              return cfg.qqSearchBaseUrl != null || cfg.qqLyricBaseUrl != null;
+            case 'kuwo':
+              return cfg.kuwoSearchBaseUrl != null ||
+                  cfg.kuwoLyricBaseUrl != null;
+            case 'lrcred':
+              return cfg.lrcredBaseUrl != null;
+            case 'unison':
+              return cfg.unisonBaseUrl != null;
+            case 'simpmusic':
+              return cfg.simpmusicBaseUrl != null;
+            case 'lunabeat':
+              return cfg.lunabeatBaseUrl != null;
+            case 'amll':
+              return cfg.amllBaseUrl != null;
+            case 'apple':
+              return cfg.appleBaseUrl != null;
+            case 'lrcshare':
+              return cfg.lrcshareBaseUrl != null;
+            case 'kugou':
+              return cfg.kugouBaseUrl != null;
+            case 'soda':
+              return cfg.sodaBaseUrl != null;
+            case 'musixmatch':
+              return cfg.musixmatchBaseUrl != null;
+            case 'petitlyrics':
+              return cfg.petitlyricsBaseUrl != null;
+            default:
+              return false;
+          }
+        }).toList();
+      } else {
+        workerProviders = allProviders;
+      }
+    } else {
+      workerProviders = allProviders;
+    }
 
     final futures = workerProviders.map((p) async {
       try {
@@ -416,6 +613,11 @@ class AudioTagMatcher {
         'User-Agent',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       );
+      if (uri.host.contains('gtimg.cn') || uri.host.contains('qq.com')) {
+        request.headers.set('Referer', 'https://y.qq.com/');
+      } else if (uri.host.contains('kuwo.cn')) {
+        request.headers.set('Referer', 'https://www.kuwo.cn/');
+      }
       final response = await request.close().timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) {
         return _CoverWorkerResult(
