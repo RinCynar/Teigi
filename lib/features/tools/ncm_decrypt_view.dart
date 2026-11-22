@@ -68,34 +68,16 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: DropTarget(
-          onDragEntered: (_) => setState(() => _isDragging = true),
-          onDragExited: (_) => setState(() => _isDragging = false),
-          onDragDone: (details) {
-            setState(() => _isDragging = false);
-            final paths = [
-              for (final f in details.files)
-                if (f.path.toLowerCase().endsWith('.ncm')) f.path,
-            ];
-            _addFiles(paths);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            decoration: BoxDecoration(
-              color: _isDragging
-                  ? scheme.primary.withValues(alpha: 0.06)
-                  : Colors.transparent,
-            ),
-            child: ContentConstraint(
-              padding: EdgeInsets.fromLTRB(
-                size == TeigiWindowSize.compact ? TeigiSpacing.md : TeigiSpacing.page,
-                TeigiSpacing.lg,
-                size == TeigiWindowSize.compact ? TeigiSpacing.md : TeigiSpacing.page,
-                TeigiSpacing.page,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+        child: ContentConstraint(
+          padding: EdgeInsets.fromLTRB(
+            size == TeigiWindowSize.compact ? TeigiSpacing.md : TeigiSpacing.page,
+            TeigiSpacing.lg,
+            size == TeigiWindowSize.compact ? TeigiSpacing.md : TeigiSpacing.page,
+            TeigiSpacing.page,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                   // 1. Header with back button & title
                   Row(
                     children: [
@@ -130,17 +112,26 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
                           onPressed: () => setState(() => _items.clear()),
                           child: Text(l10n.clearCompleted),
                         ),
-                      const SizedBox(width: TeigiSpacing.xs),
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      if (_items.isNotEmpty) ...[
+                        const SizedBox(width: TeigiSpacing.xs),
+                        if (size == TeigiWindowSize.compact)
+                          IconButton.filled(
+                            tooltip: l10n.addFiles,
+                            onPressed: _isRunning ? null : _pickNcmFiles,
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                          )
+                        else
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: _isRunning ? null : _pickNcmFiles,
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: Text(l10n.addFiles),
                           ),
-                        ),
-                        onPressed: _isRunning ? null : _pickNcmFiles,
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: Text(l10n.addFiles),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: TeigiSpacing.md),
@@ -171,8 +162,6 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
                 ],
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -235,15 +224,31 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
 
   Widget _buildEmptyState(ColorScheme scheme, L10n l10n) {
     return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 480),
-        padding: const EdgeInsets.all(TeigiSpacing.xxl),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: scheme.borderSubtle, width: 1.5),
-        ),
-        child: Column(
+      child: DropTarget(
+        onDragEntered: (_) => setState(() => _isDragging = true),
+        onDragExited: (_) => setState(() => _isDragging = false),
+        onDragDone: (details) {
+          setState(() => _isDragging = false);
+          final paths = [
+            for (final f in details.files)
+              if (f.path.toLowerCase().endsWith('.ncm')) f.path,
+          ];
+          _addFiles(paths);
+        },
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 480),
+          padding: const EdgeInsets.all(TeigiSpacing.xxl),
+          decoration: BoxDecoration(
+            color: _isDragging
+                ? scheme.primary.withValues(alpha: 0.08)
+                : scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: _isDragging ? scheme.primary : scheme.borderSubtle,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -284,6 +289,7 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
           ],
         ),
       ),
+    ),
     );
   }
 

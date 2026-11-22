@@ -116,65 +116,20 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: DropTarget(
-          onDragEntered: (_) => setState(() => _isDragging = true),
-          onDragExited: (_) => setState(() => _isDragging = false),
-          onDragDone: (details) async {
-            setState(() => _isDragging = false);
-            final paths = <String>[];
-            for (final f in details.files) {
-              final type = FileSystemEntity.typeSync(f.path);
-              if (type == FileSystemEntityType.directory) {
-                final dir = Directory(f.path);
-                if (dir.existsSync()) {
-                  final dirFiles = dir.listSync(recursive: true);
-                  for (final item in dirFiles) {
-                    if (item is File) {
-                      final ext = p
-                          .extension(item.path)
-                          .replaceFirst('.', '')
-                          .toLowerCase();
-                      if (_supportedExts.contains(ext)) {
-                        paths.add(item.path);
-                      }
-                    }
-                  }
-                }
-              } else if (type == FileSystemEntityType.file) {
-                final ext = p
-                    .extension(f.path)
-                    .replaceFirst('.', '')
-                    .toLowerCase();
-                if (_supportedExts.contains(ext)) {
-                  paths.add(f.path);
-                }
-              }
-            }
-            if (paths.isNotEmpty) {
-              await _importPaths(paths);
-            }
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            decoration: BoxDecoration(
-              color: _isDragging
-                  ? scheme.primary.withValues(alpha: 0.06)
-                  : Colors.transparent,
-            ),
-            child: ContentConstraint(
-              padding: EdgeInsets.fromLTRB(
-                size == TeigiWindowSize.compact
-                    ? TeigiSpacing.md
-                    : TeigiSpacing.page,
-                TeigiSpacing.lg,
-                size == TeigiWindowSize.compact
-                    ? TeigiSpacing.md
-                    : TeigiSpacing.page,
-                TeigiSpacing.page,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+        child: ContentConstraint(
+          padding: EdgeInsets.fromLTRB(
+            size == TeigiWindowSize.compact
+                ? TeigiSpacing.md
+                : TeigiSpacing.page,
+            TeigiSpacing.lg,
+            size == TeigiWindowSize.compact
+                ? TeigiSpacing.md
+                : TeigiSpacing.page,
+            TeigiSpacing.page,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                   // 1. Header bar
                   Row(
                     children: [
@@ -258,23 +213,26 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                         ],
                         const SizedBox(width: TeigiSpacing.xs),
                       ],
-                      if (size == TeigiWindowSize.compact)
-                        IconButton.filled(
-                          tooltip: l10n.addAudioFiles,
-                          onPressed: _isLoading ? null : _pickAudioFiles,
-                          icon: const Icon(Icons.add_rounded, size: 20),
-                        )
-                      else
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                      if (_items.isNotEmpty) ...[
+                        const SizedBox(width: TeigiSpacing.xs),
+                        if (size == TeigiWindowSize.compact)
+                          IconButton.filled(
+                            tooltip: l10n.addAudioFiles,
+                            onPressed: _isLoading ? null : _pickAudioFiles,
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                          )
+                        else
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
+                            onPressed: _isLoading ? null : _pickAudioFiles,
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: Text(l10n.addAudioFiles),
                           ),
-                          onPressed: _isLoading ? null : _pickAudioFiles,
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: Text(l10n.addAudioFiles),
-                        ),
+                      ],
                     ],
                   ),
                   if (_isLoading) ...[
@@ -294,90 +252,134 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                 ],
               ),
             ),
-          ),
-        ),
       ),
     );
   }
 
   Widget _buildEmptyState(BuildContext context, ColorScheme scheme, L10n l10n) {
-    return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: TeigiRadii.card,
-      elevation: 0,
-      child: InkWell(
-        borderRadius: TeigiRadii.card,
-        onTap: _isLoading ? null : _pickAudioFiles,
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
+    return Center(
+      child: DropTarget(
+        onDragEntered: (_) => setState(() => _isDragging = true),
+        onDragExited: (_) => setState(() => _isDragging = false),
+        onDragDone: (details) async {
+          setState(() => _isDragging = false);
+          final paths = <String>[];
+          for (final f in details.files) {
+            final type = FileSystemEntity.typeSync(f.path);
+            if (type == FileSystemEntityType.directory) {
+              final dir = Directory(f.path);
+              if (dir.existsSync()) {
+                final dirFiles = dir.listSync(recursive: true);
+                for (final item in dirFiles) {
+                  if (item is File) {
+                    final ext = p
+                        .extension(item.path)
+                        .replaceFirst('.', '')
+                        .toLowerCase();
+                    if (_supportedExts.contains(ext)) {
+                      paths.add(item.path);
+                    }
+                  }
+                }
+              }
+            } else if (type == FileSystemEntityType.file) {
+              final ext = p
+                  .extension(f.path)
+                  .replaceFirst('.', '')
+                  .toLowerCase();
+              if (_supportedExts.contains(ext)) {
+                paths.add(f.path);
+              }
+            }
+          }
+          if (paths.isNotEmpty) {
+            await _importPaths(paths);
+          }
+        },
+        child: Material(
+          color: _isDragging
+              ? scheme.primary.withValues(alpha: 0.08)
+              : scheme.surfaceContainerLow,
+          borderRadius: TeigiRadii.card,
+          elevation: 0,
+          child: InkWell(
             borderRadius: TeigiRadii.card,
-            border: Border.all(color: scheme.borderSubtle, width: 1.5),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TeigiSpacing.xl,
-              vertical: TeigiSpacing.xl,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    Icons.label_rounded,
-                    color: scheme.primary,
-                    size: 32,
-                  ),
+            onTap: _isLoading ? null : _pickAudioFiles,
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: TeigiRadii.card,
+                border: Border.all(
+                  color: _isDragging ? scheme.primary : scheme.borderSubtle,
+                  width: 1.5,
                 ),
-                const SizedBox(height: TeigiSpacing.lg),
-                Text(
-                  l10n.addAudioFiles,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TeigiSpacing.xl,
+                  vertical: TeigiSpacing.xl,
                 ),
-                const SizedBox(height: TeigiSpacing.xs),
-                Text(
-                  l10n.dropAudioHint,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                ),
-                const SizedBox(height: TeigiSpacing.lg),
-                FilledButton.icon(
-                  onPressed: _isLoading ? null : _pickAudioFiles,
-                  icon: const Icon(Icons.folder_open_rounded, size: 18),
-                  label: Text(l10n.addAudioFiles),
-                ),
-                const SizedBox(height: TeigiSpacing.md),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(
-                      alpha: 0.5,
+                      child: Icon(
+                        Icons.label_rounded,
+                        color: scheme.primary,
+                        size: 32,
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'MP3 · FLAC · M4A · OGG',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
+                    const SizedBox(height: TeigiSpacing.lg),
+                    Text(
+                      l10n.addAudioFiles,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: TeigiSpacing.xs),
+                    Text(
+                      l10n.dropAudioHint,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: TeigiSpacing.lg),
+                    FilledButton.icon(
+                      onPressed: _isLoading ? null : _pickAudioFiles,
+                      icon: const Icon(Icons.folder_open_rounded, size: 18),
+                      label: Text(l10n.addAudioFiles),
+                    ),
+                    const SizedBox(height: TeigiSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.5,
                         ),
-                  ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'MP3 · FLAC · M4A · OGG',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

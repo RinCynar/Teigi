@@ -86,11 +86,18 @@ void main() {
       expect(find.widgetWithText(FilledButton, '添加文件'), findsOneWidget);
     });
 
-    testWidgets('页面级文件拖拽支持：窗口具备全局 DropTarget 覆盖', (tester) async {
+    testWidgets('文件拖拽受限于工作台卡片：无全局窗口 DropTarget，仅工作台具备接收能力', (tester) async {
       await pumpApp(tester, size: const Size(1280, 800));
 
-      // 验证外层存在接收拖放的 DropTarget
+      // 验证外层无全局全屏 DropTarget，DropTarget 仅存在于工作台卡片中
       expect(find.byType(DropTarget), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(QueuePanel),
+          matching: find.byType(DropTarget),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('左侧面板向下滚动时平滑浮现 + 添加悬浮按钮', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,6 +104,10 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
   Future<void> _addFromPicker() async {
     final files = await ConvertPage._import.pickFiles();
     if (!mounted) return;
+    ConvertPage.addFiles(ref, files);
+  }
+
+  void _onDropFiles(List<MediaFile> files) {
     ConvertPage.addFiles(ref, files);
   }
 
@@ -250,6 +255,7 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
                     leftScrollController: _leftScrollController,
                     showLeftAddFab: _showLeftAddFab,
                     onAddFiles: _addFromPicker,
+                    onDropFiles: _onDropFiles,
                     onSelectPreset: _onSelectPreset,
                     onStart: () => ConvertPage.startConversion(context, ref),
                   ),
@@ -265,6 +271,7 @@ class _DesktopConvertLayout extends StatelessWidget {
   final ScrollController leftScrollController;
   final bool showLeftAddFab;
   final VoidCallback onAddFiles;
+  final ValueChanged<List<MediaFile>> onDropFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
   final VoidCallback onStart;
 
@@ -272,6 +279,7 @@ class _DesktopConvertLayout extends StatelessWidget {
     required this.leftScrollController,
     required this.showLeftAddFab,
     required this.onAddFiles,
+    required this.onDropFiles,
     required this.onSelectPreset,
     required this.onStart,
   });
@@ -290,6 +298,7 @@ class _DesktopConvertLayout extends StatelessWidget {
             scrollController: leftScrollController,
             showAddFab: showLeftAddFab,
             onAddFiles: onAddFiles,
+            onDropFiles: onDropFiles,
             onSelectPreset: onSelectPreset,
           ),
         ),
@@ -317,12 +326,14 @@ class _DesktopLeftPanel extends ConsumerWidget {
   final ScrollController scrollController;
   final bool showAddFab;
   final VoidCallback onAddFiles;
+  final ValueChanged<List<MediaFile>> onDropFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
 
   const _DesktopLeftPanel({
     required this.scrollController,
     required this.showAddFab,
     required this.onAddFiles,
+    required this.onDropFiles,
     required this.onSelectPreset,
   });
 
@@ -346,6 +357,7 @@ class _DesktopLeftPanel extends ConsumerWidget {
               isMobile: false,
               l10n: l10n,
               onAddFiles: onAddFiles,
+              onDropFiles: onDropFiles,
             ),
             const SizedBox(height: TeigiSpacing.xl),
             PresetsBrowser(
@@ -516,11 +528,13 @@ class _HeroWorkbench extends StatefulWidget {
   final bool isMobile;
   final L10n l10n;
   final VoidCallback onAddFiles;
+  final ValueChanged<List<MediaFile>> onDropFiles;
 
   const _HeroWorkbench({
     required this.isMobile,
     required this.l10n,
     required this.onAddFiles,
+    required this.onDropFiles,
   });
 
   @override
@@ -529,43 +543,55 @@ class _HeroWorkbench extends StatefulWidget {
 
 class _HeroWorkbenchState extends State<_HeroWorkbench> {
   bool _isHovered = false;
+  bool _isDragging = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    final bg = _isHovered ? scheme.surfaceContainer : scheme.surfaceContainerLow;
-    final borderColor = _isHovered
+    final isHighlighted = _isHovered || _isDragging;
+    final bg = isHighlighted ? scheme.surfaceContainer : scheme.surfaceContainerLow;
+    final borderColor = isHighlighted
         ? scheme.primary.withValues(alpha: 0.35)
         : scheme.borderSubtle;
 
     return RepaintBoundary(
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: widget.onAddFiles,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: borderColor,
-                width: 1.5,
+      child: DropTarget(
+        onDragEntered: (_) => setState(() => _isDragging = true),
+        onDragExited: (_) => setState(() => _isDragging = false),
+        onDragDone: (details) async {
+          setState(() => _isDragging = false);
+          final files = await ConvertPage._import.fromDropped(details.files);
+          if (!context.mounted || files.isEmpty) return;
+          widget.onDropFiles(files);
+        },
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: widget.onAddFiles,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: borderColor,
+                  width: 1.5,
+                ),
               ),
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isMobile ? 14 : 16,
-              vertical: widget.isMobile ? 20 : 24,
-            ),
-            child: _HeroWorkbenchContent(
-              isMobile: widget.isMobile,
-              l10n: widget.l10n,
-              onAddFiles: widget.onAddFiles,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 14 : 16,
+                vertical: widget.isMobile ? 20 : 24,
+              ),
+              child: _HeroWorkbenchContent(
+                isMobile: widget.isMobile,
+                l10n: widget.l10n,
+                onAddFiles: widget.onAddFiles,
+              ),
             ),
           ),
         ),

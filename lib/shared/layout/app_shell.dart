@@ -1,4 +1,3 @@
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +32,6 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  bool _dragOver = false;
   static const _import = MediaImport();
 
   @override
@@ -89,24 +87,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       },
       child: Focus(
         autofocus: true,
-        child: DropTarget(
-          onDragEntered: (_) => setState(() => _dragOver = true),
-          onDragExited: (_) => setState(() => _dragOver = false),
-          onDragDone: (details) async {
-            setState(() => _dragOver = false);
-            final router = GoRouter.of(context);
-            final files = await _import.fromDropped(details.files);
-            if (files.isEmpty) return;
-            final pending = ref.read(pendingPresetProvider);
-            ref.read(queueProvider.notifier).addFiles(files, preset: pending);
-            if (pending != null) {
-              ref.read(pendingPresetProvider.notifier).state = null;
-            }
-            router.go('/convert');
-          },
-          child: Stack(
-            children: [
-              Scaffold(
+        child: Scaffold(
                 body: SafeArea(
                   top: true,
                   bottom: size != TeigiWindowSize.compact,
@@ -193,47 +174,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                         ),
                       )
                     : null,
-              ),
-              if (_dragOver)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ColoredBox(
-                      color: scheme.scrim.withValues(alpha: 0.18),
-                      child: Center(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: TeigiRadii.extraLarge,
-                            border: Border.all(color: scheme.primary, width: 2),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: TeigiSpacing.xxl,
-                              vertical: TeigiSpacing.xl,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.south,
-                                  size: 36,
-                                  color: scheme.primary,
-                                ),
-                                const SizedBox(height: TeigiSpacing.sm),
-                                Text(
-                                  l10n.releaseToAdd,
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
       ),
     );
