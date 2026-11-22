@@ -13,9 +13,11 @@ class LrclibMetadataProvider implements AudioMetadataProvider {
   static const _timeout = Duration(seconds: 8);
 
   final HttpClient _httpClient;
+  final String _baseUrl;
 
-  LrclibMetadataProvider({HttpClient? httpClient})
-    : _httpClient = httpClient ?? HttpClient();
+  LrclibMetadataProvider({HttpClient? httpClient, String? baseUrl})
+    : _httpClient = httpClient ?? HttpClient(),
+      _baseUrl = baseUrl ?? 'https://lrclib.net';
 
   @override
   String get id => 'lrclib';
@@ -36,11 +38,11 @@ class LrclibMetadataProvider implements AudioMetadataProvider {
         artist != null &&
         artist.trim().isNotEmpty) {
       uri = Uri.parse(
-        'https://lrclib.net/api/search?track_name=${Uri.encodeQueryComponent(title.trim())}&artist_name=${Uri.encodeQueryComponent(artist.trim())}',
+        '$_baseUrl/api/search?track_name=${Uri.encodeQueryComponent(title.trim())}&artist_name=${Uri.encodeQueryComponent(artist.trim())}',
       );
     } else {
       uri = Uri.parse(
-        'https://lrclib.net/api/search?q=${Uri.encodeQueryComponent(query.trim())}',
+        '$_baseUrl/api/search?q=${Uri.encodeQueryComponent(query.trim())}',
       );
     }
 

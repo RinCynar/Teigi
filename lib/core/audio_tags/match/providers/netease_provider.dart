@@ -27,9 +27,11 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
   static const _timeout = Duration(seconds: 8);
 
   final HttpClient _httpClient;
+  final String _baseUrl;
 
-  NeteaseMetadataProvider({HttpClient? httpClient})
-    : _httpClient = httpClient ?? HttpClient();
+  NeteaseMetadataProvider({HttpClient? httpClient, String? baseUrl})
+    : _httpClient = httpClient ?? HttpClient(),
+      _baseUrl = baseUrl ?? 'https://music.163.com';
 
   @override
   String get id => 'netease';
@@ -55,7 +57,7 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
     }
 
     try {
-      final uri = Uri.parse('https://music.163.com/api/cloudsearch/pc');
+      final uri = Uri.parse('$_baseUrl/api/cloudsearch/pc');
       final request = await _httpClient.postUrl(uri).timeout(_timeout);
       request.headers.set('User-Agent', _userAgent);
       request.headers.set('Accept', 'application/json');
@@ -125,7 +127,12 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
         final rawPicUrl = al['picUrl'] as String? ?? al['pic_str'] as String?;
         String? coverUrl;
         if (rawPicUrl != null && rawPicUrl.trim().isNotEmpty) {
-          coverUrl = rawPicUrl.trim().replaceFirst('http://', 'https://');
+          final trimmed = rawPicUrl.trim();
+          if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+            coverUrl = trimmed.replaceFirst('http://', 'https://');
+          } else {
+            coverUrl = '$_baseUrl$trimmed';
+          }
         }
 
         // Year from publishTime
@@ -215,7 +222,7 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
   Future<String?> _fetchLyrics(String songId) async {
     try {
       final uri = Uri.parse(
-        'https://music.163.com/api/song/lyric?id=${Uri.encodeQueryComponent(songId)}&lv=1&kv=1&tv=-1',
+        '$_baseUrl/api/song/lyric?id=${Uri.encodeQueryComponent(songId)}&lv=1&kv=1&tv=-1',
       );
       final request = await _httpClient.getUrl(uri).timeout(_timeout);
       request.headers.set('User-Agent', _userAgent);

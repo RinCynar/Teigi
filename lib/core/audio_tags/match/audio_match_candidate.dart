@@ -24,6 +24,7 @@ class AudioMatchCandidate {
   final ContentProvenance coverPermission;
   final ContentProvenance lyricsPermission;
   final String? releaseMbid;
+  final String? workerIsolateId;
 
   const AudioMatchCandidate({
     required this.id,
@@ -42,10 +43,12 @@ class AudioMatchCandidate {
     required this.coverPermission,
     required this.lyricsPermission,
     this.releaseMbid,
+    this.workerIsolateId,
   });
 
   bool get hasCover => coverUrl != null && coverUrl!.isNotEmpty;
   bool get hasLyrics => lyrics != null && lyrics!.trim().isNotEmpty;
+  bool get ranOnWorkerIsolate => workerIsolateId != null;
 
   AudioMatchCandidate copyWith({
     String? id,
@@ -64,6 +67,7 @@ class AudioMatchCandidate {
     ContentProvenance? coverPermission,
     ContentProvenance? lyricsPermission,
     String? releaseMbid,
+    String? workerIsolateId,
   }) {
     return AudioMatchCandidate(
       id: id ?? this.id,
@@ -82,6 +86,7 @@ class AudioMatchCandidate {
       coverPermission: coverPermission ?? this.coverPermission,
       lyricsPermission: lyricsPermission ?? this.lyricsPermission,
       releaseMbid: releaseMbid ?? this.releaseMbid,
+      workerIsolateId: workerIsolateId ?? this.workerIsolateId,
     );
   }
 }

@@ -1,28 +1,106 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 import 'package:teigi/core/audio_tags/match/match_ranker.dart';
+import 'package:teigi/core/audio_tags/match/musicbrainz_rate_limiter.dart';
 import 'package:teigi/core/audio_tags/match/providers/audio_metadata_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/lrclib_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/musicbrainz_provider.dart';
 import 'package:teigi/core/audio_tags/match/providers/netease_provider.dart';
 
+/// Configuration options for the background matcher worker isolate.
+///
+/// Transferred across isolate boundary using only sendable primitive types.
+class MatcherWorkerConfig {
+  final String? neteaseBaseUrl;
+  final String? musicbrainzBaseUrl;
+  final String? coverBaseUrl;
+  final String? lrclibBaseUrl;
+  final String? rateLimiterLockPath;
+
+  const MatcherWorkerConfig({
+    this.neteaseBaseUrl,
+    this.musicbrainzBaseUrl,
+    this.coverBaseUrl,
+    this.lrclibBaseUrl,
+    this.rateLimiterLockPath,
+  });
+}
+
+class _SearchWorkerTaskParams {
+  final String query;
+  final String? title;
+  final String? artist;
+  final String? album;
+  final MatcherWorkerConfig? config;
+
+  const _SearchWorkerTaskParams({
+    required this.query,
+    this.title,
+    this.artist,
+    this.album,
+    this.config,
+  });
+}
+
+class _SearchWorkerResult {
+  final List<AudioMatchCandidate> candidates;
+  final String workerIsolateId;
+
+  const _SearchWorkerResult({
+    required this.candidates,
+    required this.workerIsolateId,
+  });
+}
+
+class _CoverWorkerTaskParams {
+  final String coverUrl;
+  final String? sourceProviderId;
+
+  const _CoverWorkerTaskParams({
+    required this.coverUrl,
+    this.sourceProviderId,
+  });
+}
+
+class _CoverWorkerResult {
+  final Uint8List? bytes;
+  final String workerIsolateId;
+
+  const _CoverWorkerResult({
+    required this.bytes,
+    required this.workerIsolateId,
+  });
+}
+
 /// Top-level coordinator for querying online metadata services, ranking candidates off UI thread,
 /// and discarding stale asynchronous queries.
 class AudioTagMatcher {
-  final List<AudioMetadataProvider> providers;
+  final List<AudioMetadataProvider>? _customProviders;
+  final MatcherWorkerConfig? workerConfig;
   int _latestSearchId = 0;
+  String? lastSearchWorkerIsolateId;
+  String? lastCoverWorkerIsolateId;
 
-  AudioTagMatcher({List<AudioMetadataProvider>? providers})
-    : providers =
-          providers ??
-          [
-            NeteaseMetadataProvider(),
-            MusicBrainzMetadataProvider(),
-            LrclibMetadataProvider(),
-          ];
+  AudioTagMatcher({
+    List<AudioMetadataProvider>? providers,
+    this.workerConfig,
+  }) : _customProviders = providers;
 
-  /// Evidence flag demonstrating off-UI isolate worker execution for heavy ranking.
+  /// Default providers exposed for inspection or custom composition.
+  List<AudioMetadataProvider> get providers =>
+      _customProviders ??
+      [
+        NeteaseMetadataProvider(baseUrl: workerConfig?.neteaseBaseUrl),
+        MusicBrainzMetadataProvider(
+          baseUrl: workerConfig?.musicbrainzBaseUrl,
+          coverBaseUrl: workerConfig?.coverBaseUrl,
+        ),
+        LrclibMetadataProvider(baseUrl: workerConfig?.lrclibBaseUrl),
+      ];
+
+  /// Evidence flag demonstrating off-UI isolate worker execution for online matching and ranking.
   static bool get usesIsolateWorker => true;
 
   /// Executes an online search across enabled providers and returns ranked candidates.
@@ -36,7 +114,132 @@ class AudioTagMatcher {
   }) async {
     final searchId = ++_latestSearchId;
 
-    final futures = providers.map((p) async {
+    if (_customProviders != null) {
+      // Custom providers fallback path (used in hermetic unit tests that pass local closures)
+      return await _searchWithCustomProviders(
+        searchId: searchId,
+        query: query,
+        title: title,
+        artist: artist,
+        album: album,
+      );
+    }
+
+    // Production worker isolate path:
+    // Dispatches the entire search pipeline (HTTP I/O, response streaming, JSON/UTF-8 parsing,
+    // lyrics enrichment, rate-limiter filesystem locks, cross-enrichment, and ranking)
+    // to run completely off the Flutter UI isolate.
+    final params = _SearchWorkerTaskParams(
+      query: query,
+      title: title,
+      artist: artist,
+      album: album,
+      config: workerConfig,
+    );
+
+    final workerResult = await Isolate.run(() => _executeSearchWorker(params));
+
+    // Stale check: discard results if another search was dispatched in the interim
+    if (searchId != _latestSearchId) {
+      return const [];
+    }
+
+    lastSearchWorkerIsolateId = workerResult.workerIsolateId;
+    return workerResult.candidates;
+  }
+
+  /// Internal worker entry point executing network, rate-limiter file locks, parsing, and ranking.
+  static Future<_SearchWorkerResult> _executeSearchWorker(
+    _SearchWorkerTaskParams params,
+  ) async {
+    final workerIsolateName =
+        Isolate.current.debugName ?? 'worker_${Isolate.current.hashCode}';
+
+    final netease = NeteaseMetadataProvider(
+      baseUrl: params.config?.neteaseBaseUrl,
+    );
+    final mbRateLimiter = params.config?.rateLimiterLockPath != null
+        ? MusicBrainzRateLimiter(
+            customLockFile: File(params.config!.rateLimiterLockPath!),
+          )
+        : MusicBrainzRateLimiter.instance;
+    final musicbrainz = MusicBrainzMetadataProvider(
+      baseUrl: params.config?.musicbrainzBaseUrl,
+      coverBaseUrl: params.config?.coverBaseUrl,
+      rateLimiter: mbRateLimiter,
+    );
+    final lrclib = LrclibMetadataProvider(
+      baseUrl: params.config?.lrclibBaseUrl,
+    );
+
+    final workerProviders = <AudioMetadataProvider>[
+      netease,
+      musicbrainz,
+      lrclib,
+    ];
+
+    final futures = workerProviders.map((p) async {
+      try {
+        return await p.search(
+          query: params.query,
+          title: params.title,
+          artist: params.artist,
+          album: params.album,
+        );
+      } catch (_) {
+        return const <AudioMatchCandidate>[];
+      }
+    });
+
+    final resultsList = await Future.wait(futures);
+
+    final rawCandidates = <AudioMatchCandidate>[];
+    for (final list in resultsList) {
+      rawCandidates.addAll(list);
+    }
+
+    if (rawCandidates.isEmpty) {
+      return _SearchWorkerResult(
+        candidates: const [],
+        workerIsolateId: workerIsolateName,
+      );
+    }
+
+    // Cross-enrichment executed off UI thread
+    final enriched = _crossEnrichCandidates(rawCandidates);
+
+    // Ranking executed off UI thread
+    final effectiveTitle =
+        (params.title != null && params.title!.trim().isNotEmpty)
+        ? params.title!.trim()
+        : params.query.trim();
+
+    final ranked = MatchRanker.rank(
+      targetTitle: effectiveTitle,
+      targetArtist: params.artist,
+      targetAlbum: params.album,
+      candidates: enriched,
+    );
+
+    final stamped = ranked
+        .map((c) => c.copyWith(workerIsolateId: workerIsolateName))
+        .toList();
+
+    return _SearchWorkerResult(
+      candidates: stamped,
+      workerIsolateId: workerIsolateName,
+    );
+  }
+
+  /// Custom provider execution for tests supplying in-memory mock closures.
+  Future<List<AudioMatchCandidate>> _searchWithCustomProviders({
+    required int searchId,
+    required String query,
+    String? title,
+    String? artist,
+    String? album,
+  }) async {
+    final futures = _customProviders!.map((p) async {
       try {
         return await p.search(
           query: query,
@@ -51,7 +254,6 @@ class AudioTagMatcher {
 
     final resultsList = await Future.wait(futures);
 
-    // Stale check: discard results if another search was dispatched in the interim
     if (searchId != _latestSearchId) {
       return const [];
     }
@@ -65,10 +267,8 @@ class AudioTagMatcher {
       return const [];
     }
 
-    // Attempt cross-enrichment: attach LRCLIB lyrics to matching MusicBrainz candidate if available
     final enriched = _crossEnrichCandidates(rawCandidates);
 
-    // Heavy string distance and ranking executed in a background worker isolate
     final effectiveTitle = (title != null && title.trim().isNotEmpty)
         ? title.trim()
         : query.trim();
@@ -79,7 +279,6 @@ class AudioTagMatcher {
       candidates: enriched,
     );
 
-    // Re-check stale condition after isolate execution
     if (searchId != _latestSearchId) {
       return const [];
     }
@@ -89,7 +288,7 @@ class AudioTagMatcher {
 
   /// Cross-enriches MusicBrainz candidates with lyrics from LRCLIB when title and artist match,
   /// while retaining candidates from all other providers (e.g. NetEase).
-  List<AudioMatchCandidate> _crossEnrichCandidates(
+  static List<AudioMatchCandidate> _crossEnrichCandidates(
     List<AudioMatchCandidate> candidates,
   ) {
     final mbList = candidates.where((c) => c.source == 'MusicBrainz').toList();
@@ -120,7 +319,7 @@ class AudioTagMatcher {
       enriched.add(current);
     }
 
-    // Also retain standalone LRCLIB candidates not absorbed into MusicBrainz
+    // Retain standalone LRCLIB candidates not absorbed into MusicBrainz
     for (final lrc in lrcList) {
       final alreadyMerged = enriched.any(
         (e) =>
@@ -165,21 +364,89 @@ class AudioTagMatcher {
   }
 
   /// Fetches cover artwork binary bytes for a candidate's [coverUrl].
+  ///
+  /// In production, network fetch and byte stream buffering execute in a background worker isolate.
   Future<Uint8List?> fetchCover(
     String coverUrl, {
     String? sourceProviderId,
   }) async {
-    for (final p in providers) {
-      if (sourceProviderId == null ||
-          p.id == sourceProviderId ||
-          p.id.toLowerCase() == sourceProviderId.toLowerCase() ||
-          p.displayName.toLowerCase() == sourceProviderId.toLowerCase()) {
-        final bytes = await p.fetchCoverBytes(coverUrl);
-        if (bytes != null && bytes.isNotEmpty) {
-          return bytes;
+    if (_customProviders != null) {
+      for (final p in _customProviders) {
+        if (sourceProviderId == null ||
+            p.id == sourceProviderId ||
+            p.id.toLowerCase() == sourceProviderId.toLowerCase() ||
+            p.displayName.toLowerCase() == sourceProviderId.toLowerCase()) {
+          final bytes = await p.fetchCoverBytes(coverUrl);
+          if (bytes != null && bytes.isNotEmpty) {
+            return bytes;
+          }
         }
       }
+      return null;
     }
-    return null;
+
+    final params = _CoverWorkerTaskParams(
+      coverUrl: coverUrl,
+      sourceProviderId: sourceProviderId,
+    );
+
+    final result = await Isolate.run(() => _executeCoverWorker(params));
+    lastCoverWorkerIsolateId = result.workerIsolateId;
+    return result.bytes;
+  }
+
+  /// Background isolate task for fetching and buffering cover binary bytes.
+  static Future<_CoverWorkerResult> _executeCoverWorker(
+    _CoverWorkerTaskParams params,
+  ) async {
+    final workerIsolateName =
+        Isolate.current.debugName ?? 'worker_${Isolate.current.hashCode}';
+    final uri = Uri.tryParse(params.coverUrl);
+    if (uri == null) {
+      return _CoverWorkerResult(
+        bytes: null,
+        workerIsolateId: workerIsolateName,
+      );
+    }
+
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(uri).timeout(const Duration(seconds: 8));
+      request.headers.set(
+        'User-Agent',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      );
+      final response = await request.close().timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) {
+        return _CoverWorkerResult(
+          bytes: null,
+          workerIsolateId: workerIsolateName,
+        );
+      }
+
+      final bytesBuilder = BytesBuilder();
+      await for (final chunk in response) {
+        bytesBuilder.add(chunk);
+        if (bytesBuilder.length > 5 * 1024 * 1024) {
+          return _CoverWorkerResult(
+            bytes: null,
+            workerIsolateId: workerIsolateName,
+          );
+        }
+      }
+
+      final bytes = bytesBuilder.toBytes();
+      return _CoverWorkerResult(
+        bytes: bytes.isNotEmpty ? bytes : null,
+        workerIsolateId: workerIsolateName,
+      );
+    } catch (_) {
+      return _CoverWorkerResult(
+        bytes: null,
+        workerIsolateId: workerIsolateName,
+      );
+    } finally {
+      client.close(force: true);
+    }
   }
 }

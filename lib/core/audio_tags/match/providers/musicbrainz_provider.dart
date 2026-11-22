@@ -16,12 +16,18 @@ class MusicBrainzMetadataProvider implements AudioMetadataProvider {
 
   final HttpClient _httpClient;
   final MusicBrainzRateLimiter _rateLimiter;
+  final String _baseUrl;
+  final String _coverBaseUrl;
 
   MusicBrainzMetadataProvider({
     HttpClient? httpClient,
     MusicBrainzRateLimiter? rateLimiter,
+    String? baseUrl,
+    String? coverBaseUrl,
   }) : _httpClient = httpClient ?? HttpClient(),
-       _rateLimiter = rateLimiter ?? MusicBrainzRateLimiter.instance;
+       _rateLimiter = rateLimiter ?? MusicBrainzRateLimiter.instance,
+       _baseUrl = baseUrl ?? 'https://musicbrainz.org',
+       _coverBaseUrl = coverBaseUrl ?? 'https://coverartarchive.org';
 
   @override
   String get id => 'musicbrainz';
@@ -42,7 +48,7 @@ class MusicBrainzMetadataProvider implements AudioMetadataProvider {
 
     final encoded = Uri.encodeQueryComponent(effectiveQuery);
     final uri = Uri.parse(
-      'https://musicbrainz.org/ws/2/recording?query=$encoded&fmt=json&limit=5',
+      '$_baseUrl/ws/2/recording?query=$encoded&fmt=json&limit=5',
     );
 
     return await _rateLimiter.throttle<List<AudioMatchCandidate>>(() async {
@@ -107,7 +113,7 @@ class MusicBrainzMetadataProvider implements AudioMetadataProvider {
 
           if (releaseMbid != null && releaseMbid.isNotEmpty) {
             coverUrl =
-                'https://coverartarchive.org/release/$releaseMbid/front-500.jpg';
+                '$_coverBaseUrl/release/$releaseMbid/front-500.jpg';
           }
         }
 
