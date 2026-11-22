@@ -49,32 +49,30 @@ class L10n {
   String get navQueue => _t({'zh': '队列', 'ja': 'キュー', 'en': 'Queue'});
   String get navPresets => _t({'zh': '预设', 'ja': 'プリセット', 'en': 'Presets'});
   String get navSettings => _t({'zh': '设置', 'ja': '設定', 'en': 'Settings'});
-  String get tabWorkspace => _t({'zh': '工作台', 'ja': 'ワークスペース', 'en': 'Workspace'});
-  String get applyPreset => _t({'zh': '应用预设', 'ja': 'プリセット適用', 'en': 'Apply Preset'});
-  String get allPresets => _t({'zh': '全部预设', 'ja': 'すべてのプリセット', 'en': 'All Presets'});
+  String get tabWorkspace =>
+      _t({'zh': '工作台', 'ja': 'ワークスペース', 'en': 'Workspace'});
+  String get applyPreset =>
+      _t({'zh': '应用预设', 'ja': 'プリセット適用', 'en': 'Apply Preset'});
+  String get allPresets =>
+      _t({'zh': '全部预设', 'ja': 'すべてのプリセット', 'en': 'All Presets'});
   String get toolsTitle => _t({'zh': '工具箱', 'ja': 'ツール', 'en': 'Tools'});
-  String get toolNcmTitle => _t({'zh': 'NCM 解密', 'ja': 'NCM 復号', 'en': 'NCM Decryptor'});
+  String get toolNcmTitle =>
+      _t({'zh': 'NCM 解密', 'ja': 'NCM 復号', 'en': 'NCM Decryptor'});
   String get toolNcmDesc => _t({
     'zh': '解密网易云音乐加密音频，还原为标准 MP3 / FLAC',
     'ja': 'NetEase 音楽の暗号化を解除し、標準 MP3 / FLAC に復元',
     'en': 'Decrypt NetEase encrypted audio to standard MP3 / FLAC',
   });
   String get audioTool => _t({'zh': '音频工具', 'ja': 'オーディオ', 'en': 'Audio Tool'});
-  String get toolAudioTagTitle => _t({
-    'zh': '音频标签',
-    'ja': 'オーディオタグ',
-    'en': 'Audio Tag Editor',
-  });
+  String get toolAudioTagTitle =>
+      _t({'zh': '音频标签', 'ja': 'オーディオタグ', 'en': 'Audio Tag Editor'});
   String get toolAudioTagDesc => _t({
     'zh': '查看与管理音频元数据、内嵌歌词与封面',
     'ja': '音声のメタデータ、歌詞、カバー画像を閲覧・管理',
     'en': 'Inspect and manage audio metadata, lyrics, and cover art',
   });
-  String get addAudioFiles => _t({
-    'zh': '添加音频文件',
-    'ja': '音声ファイルを追加',
-    'en': 'Add Audio Files',
-  });
+  String get addAudioFiles =>
+      _t({'zh': '添加音频文件', 'ja': '音声ファイルを追加', 'en': 'Add Audio Files'});
   String get dropAudioHint => _t({
     'zh': '将 MP3、FLAC、M4A、OGG 文件拖拽至此，或点击选取',
     'ja': 'MP3、FLAC、M4A、OGG ファイルをここにドラッグ、または選択',
@@ -88,20 +86,32 @@ class L10n {
   String get tagTitle => _t({'zh': '标题', 'ja': 'タイトル', 'en': 'Title'});
   String get tagArtist => _t({'zh': '艺术家', 'ja': 'アーティスト', 'en': 'Artist'});
   String get tagAlbum => _t({'zh': '专辑', 'ja': 'アルバム', 'en': 'Album'});
-  String get tagTrack => _t({'zh': '音轨号', 'ja': 'トラック番号', 'en': 'Track Number'});
+  String get tagTrack =>
+      _t({'zh': '音轨号', 'ja': 'トラック番号', 'en': 'Track Number'});
   String get tagCover => _t({'zh': '封面', 'ja': 'カバー画像', 'en': 'Cover Art'});
-  String get tagLyrics => _t({'zh': '内嵌歌词', 'ja': '内蔵歌詞', 'en': 'Embedded Lyrics'});
-  String get tagAlbumArtist => _t({'zh': '专辑艺术家', 'ja': 'アルバムアーティスト', 'en': 'Album Artist'});
+  String get tagLyrics =>
+      _t({'zh': '内嵌歌词', 'ja': '内蔵歌詞', 'en': 'Embedded Lyrics'});
+  String get tagAlbumArtist =>
+      _t({'zh': '专辑艺术家', 'ja': 'アルバムアーティスト', 'en': 'Album Artist'});
   String get tagYear => _t({'zh': '年份', 'ja': '年', 'en': 'Year'});
   String get tagFormat => _t({'zh': '格式', 'ja': '形式', 'en': 'Format'});
-  String get tagFileSize => _t({'zh': '文件大小', 'ja': 'ファイルサイズ', 'en': 'File Size'});
-  String get tagFilePath => _t({'zh': '文件路径', 'ja': 'ファイルパス', 'en': 'File Path'});
-  String get noEmbeddedCover => _t({'zh': '无封面', 'ja': 'カバーなし', 'en': 'No Cover'});
-  String get noEmbeddedLyrics => _t({'zh': '无内嵌歌词', 'ja': '内蔵歌詞なし', 'en': 'No Embedded Lyrics'});
+  String get tagFileSize =>
+      _t({'zh': '文件大小', 'ja': 'ファイルサイズ', 'en': 'File Size'});
+  String get tagFilePath =>
+      _t({'zh': '文件路径', 'ja': 'ファイルパス', 'en': 'File Path'});
+  String get noEmbeddedCover =>
+      _t({'zh': '无封面', 'ja': 'カバーなし', 'en': 'No Cover'});
+  String get noEmbeddedLyrics =>
+      _t({'zh': '无内嵌歌词', 'ja': '内蔵歌詞なし', 'en': 'No Embedded Lyrics'});
   String get unspecified => _t({'zh': '未指定', 'ja': '未指定', 'en': 'Unspecified'});
   String get clearList => _t({'zh': '清空列表', 'ja': '一覧を消去', 'en': 'Clear List'});
-  String get readingMetadata => _t({'zh': '正在读取元数据…', 'ja': 'メタデータを読み込み中…', 'en': 'Reading metadata…'});
-  String get metadataReadError => _t({'zh': '读取元数据失败', 'ja': 'メタデータの読み込みに失败', 'en': 'Failed to read metadata'});
+  String get readingMetadata =>
+      _t({'zh': '正在读取元数据…', 'ja': 'メタデータを読み込み中…', 'en': 'Reading metadata…'});
+  String get metadataReadError => _t({
+    'zh': '读取元数据失败',
+    'ja': 'メタデータの読み込みに失败',
+    'en': 'Failed to read metadata',
+  });
   String get selectTrackToInspect => _t({
     'zh': '选择左侧音频查看元数据详情',
     'ja': '左側の音声を選択して詳細を表示',
@@ -112,15 +122,18 @@ class L10n {
     'ja': '$n 件の音声ファイル',
     'en': n == 1 ? '1 audio file' : '$n audio files',
   });
-  String get addNcmFiles => _t({'zh': '添加 NCM 文件', 'ja': 'NCM ファイルを追加', 'en': 'Add NCM Files'});
+  String get addNcmFiles =>
+      _t({'zh': '添加 NCM 文件', 'ja': 'NCM ファイルを追加', 'en': 'Add NCM Files'});
   String get dropNcmHint => _t({
     'zh': '将 .ncm 文件拖拽至此，或点击选取',
     'ja': '.ncm ファイルをここにドラッグ、または選択',
     'en': 'Drop .ncm files here, or click to browse',
   });
-  String get startDecrypt => _t({'zh': '开始解密', 'ja': '復号開始', 'en': 'Start Decrypt'});
+  String get startDecrypt =>
+      _t({'zh': '开始解密', 'ja': '復号開始', 'en': 'Start Decrypt'});
   String get decrypting => _t({'zh': '正在解密', 'ja': '復号中', 'en': 'Decrypting'});
-  String get decryptCompleted => _t({'zh': '解密完成', 'ja': '復号完了', 'en': 'Decrypted'});
+  String get decryptCompleted =>
+      _t({'zh': '解密完成', 'ja': '復号完了', 'en': 'Decrypted'});
   String get decryptFailed => _t({'zh': '解密失败', 'ja': '復号失敗', 'en': 'Failed'});
   String get sourceDir => _t({
     'zh': '与源文件同目录',
@@ -133,13 +146,12 @@ class L10n {
     'ja': 'ファイルがありません。.ncm をドラッグしてください',
     'en': 'No files pending. Drag and drop .ncm files to begin',
   });
-  String get viewQueue => _t({'zh': '查看队列', 'ja': 'キューを表示', 'en': 'View Queue'});
-  String get clearRecent => _t({'zh': '清空最近', 'ja': '履歴を消去', 'en': 'Clear Recent'});
-  String get noRecentPresets => _t({
-    'zh': '暂无最近预设',
-    'ja': '最近のプリセットはありません',
-    'en': 'No recent presets',
-  });
+  String get viewQueue =>
+      _t({'zh': '查看队列', 'ja': 'キューを表示', 'en': 'View Queue'});
+  String get clearRecent =>
+      _t({'zh': '清空最近', 'ja': '履歴を消去', 'en': 'Clear Recent'});
+  String get noRecentPresets =>
+      _t({'zh': '暂无最近预设', 'ja': '最近のプリセットはありません', 'en': 'No recent presets'});
   String get convertingBackground => _t({
     'zh': '正在后台转换任务',
     'ja': 'バックグラウンドで変換中',
@@ -319,15 +331,16 @@ class L10n {
   String get website => _t({'zh': '项目网站', 'ja': 'ウェブサイト', 'en': 'Website'});
   String get license => _t({'zh': '开源协议', 'ja': 'ライセンス', 'en': 'License'});
   String get linkCopied => _t({
-        'zh': '链接已复制到剪贴板',
-        'ja': 'リンクをクリップボードにコピーしました',
-        'en': 'Link copied to clipboard',
-      });
+    'zh': '链接已复制到剪贴板',
+    'ja': 'リンクをクリップボードにコピーしました',
+    'en': 'Link copied to clipboard',
+  });
   String get openSource =>
       _t({'zh': '开源声明', 'ja': 'オープンソース', 'en': 'Open source'});
   String get openSourceDesc => _t({
     'zh': 'Teigi 是一款开源的跨平台媒体转换工具，基于 Flutter 构建。\n核心功能依赖 FFmpeg。',
-    'ja': 'Teigi は Flutter 製のオープンソース・クロスプラットフォームメディア変換ツールです。\n変換エンジンとして FFmpeg を使用します。',
+    'ja':
+        'Teigi は Flutter 製のオープンソース・クロスプラットフォームメディア変換ツールです。\n変換エンジンとして FFmpeg を使用します。',
     'en':
         'Teigi is an open-source cross-platform media converter built with Flutter.\nIt relies on FFmpeg for conversion.',
   });
@@ -543,8 +556,7 @@ class L10n {
   });
   String get shareFile =>
       _t({'zh': '分享文件', 'ja': 'ファイルを共有', 'en': 'Share file'});
-  String get copyLog =>
-      _t({'zh': '复制日志', 'ja': 'ログをコピー', 'en': 'Copy log'});
+  String get copyLog => _t({'zh': '复制日志', 'ja': 'ログをコピー', 'en': 'Copy log'});
   String get logCopied => _t({
     'zh': '日志已复制到剪贴板',
     'ja': 'ログをクリップボードにコピーしました',
@@ -561,16 +573,20 @@ class L10n {
       _t({'zh': '在线标签匹配', 'ja': 'オンラインタグ照合', 'en': 'Online Tag Matcher'});
   String get searchRefinement =>
       _t({'zh': '搜索词', 'ja': '検索キーワード', 'en': 'Search Query'});
-  String get searchAction =>
-      _t({'zh': '搜索', 'ja': '検索', 'en': 'Search'});
+  String get searchAction => _t({'zh': '搜索', 'ja': '検索', 'en': 'Search'});
   String get searchingStatus =>
       _t({'zh': '正在搜索...', 'ja': '検索中...', 'en': 'Searching...'});
-  String get noMatchesFound =>
-      _t({'zh': '未找到匹配结果，请尝试调整歌曲名或歌手关键词', 'ja': '一致する結果が見つかりませんでした。キーワードを調整してください', 'en': 'No matching results found. Try refining search keywords.'});
-  String get matchNetworkError =>
-      _t({'zh': '网络请求失败或超时，点击重试', 'ja': 'ネットワークエラーまたはタイムアウト。再試行してください', 'en': 'Network request failed or timed out. Tap to retry.'});
-  String get retryAction =>
-      _t({'zh': '重试', 'ja': '再試行', 'en': 'Retry'});
+  String get noMatchesFound => _t({
+    'zh': '未找到匹配结果，请尝试调整歌曲名或歌手关键词',
+    'ja': '一致する結果が見つかりませんでした。キーワードを調整してください',
+    'en': 'No matching results found. Try refining search keywords.',
+  });
+  String get matchNetworkError => _t({
+    'zh': '网络请求失败或超时，点击重试',
+    'ja': 'ネットワークエラーまたはタイムアウト。再試行してください',
+    'en': 'Network request failed or timed out. Tap to retry.',
+  });
+  String get retryAction => _t({'zh': '重试', 'ja': '再試行', 'en': 'Retry'});
   String get candidateListTitle =>
       _t({'zh': '候选结果', 'ja': '候補一覧', 'en': 'Candidates'});
   String get inspectAndCompare =>
@@ -583,42 +599,92 @@ class L10n {
       _t({'zh': '封面预览', 'ja': 'カバープレビュー', 'en': 'Cover Preview'});
   String get lyricsPreviewLabel =>
       _t({'zh': '歌词预览', 'ja': '歌詞プレビュー', 'en': 'Lyrics Preview'});
+  String get lyricsFormat =>
+      _t({'zh': '歌词格式', 'ja': '歌詞形式', 'en': 'Lyrics format'});
+  String get lineLyrics =>
+      _t({'zh': '逐行歌词', 'ja': '行単位', 'en': 'Line by line'});
+  String get wordLyrics =>
+      _t({'zh': '逐字歌词', 'ja': '単語単位', 'en': 'Word by word'});
+  String get ttmlLyrics => _t({'zh': 'TTML', 'ja': 'TTML', 'en': 'TTML'});
+  String get bilingualLyrics =>
+      _t({'zh': '双语歌词', 'ja': '二か国語歌詞', 'en': 'Bilingual lyrics'});
+  String get bilingualLayout =>
+      _t({'zh': '双语布局', 'ja': '二か国語レイアウト', 'en': 'Bilingual layout'});
+  String get interleavedLayout =>
+      _t({'zh': '分行交错', 'ja': '交互に別行', 'en': 'Interleaved lines'});
+  String get mergedLayout =>
+      _t({'zh': '同一行合并', 'ja': '同じ行に結合', 'en': 'Merged on one line'});
+  String get chineseScript =>
+      _t({'zh': '中文转换', 'ja': '中国語表記', 'en': 'Chinese script'});
+  String get originalScript => _t({'zh': '原文', 'ja': '原文', 'en': 'Original'});
+  String get simplifiedScript =>
+      _t({'zh': '简体中文', 'ja': '簡体字', 'en': 'Simplified Chinese'});
+  String get traditionalScript =>
+      _t({'zh': '繁体中文', 'ja': '繁体字', 'en': 'Traditional Chinese'});
   String get noLyricsAvailable =>
       _t({'zh': '无可用歌词', 'ja': '歌詞がありません', 'en': 'No lyrics available'});
   String get noCoverAvailable =>
       _t({'zh': '无封面', 'ja': 'カバー画像なし', 'en': 'No cover art'});
-  String get eligibleForEmbedding =>
-      _t({'zh': '可嵌入（开放许可/公有领域）', 'ja': '埋め込み可能（オープンライセンス/パブリックドメイン）', 'en': 'Eligible for Embedding'});
-  String get previewOnlyIneligible =>
-      _t({'zh': '仅供预览（受限/未授权嵌入）', 'ja': 'プレビューのみ（埋め込み非対応）', 'en': 'Preview Only (Ineligible)'});
-  String get coverIneligibleNotice =>
-      _t({'zh': '封面版权归原唱片公司/摄影师所有，仅供预览，不可写入本地文件', 'ja': 'カバー画像の著作権は保持されています。プレビューのみで埋め込みはできません', 'en': 'Cover art copyright reserved by owner. Preview only; embedding not permitted.'});
-  String get lyricsIneligibleNotice =>
-      _t({'zh': '歌词文本未匹配公有领域文库，仅供预览，不可写入本地文件', 'ja': '歌詞はパブリックドメインと照合されませんでした。プレビューのみで埋め込みはできません', 'en': 'Lyrics text not verified as public domain. Preview only; embedding not permitted.'});
-  String get draftNoticeBanner =>
-      _t({'zh': '草稿模式：所选标签仅应用至内存草稿，在编辑器显式保存前不会修改本地音频文件', 'ja': 'ドラフトモード：選択したタグはメモリ内にのみ反映され、保存するまでファイルは変更されません', 'en': 'Draft Only: Changes apply to in-memory draft only and will not be written to files until saved.'});
+  String get eligibleForEmbedding => _t({
+    'zh': '可嵌入（开放许可/公有领域）',
+    'ja': '埋め込み可能（オープンライセンス/パブリックドメイン）',
+    'en': 'Eligible for Embedding',
+  });
+  String get previewOnlyIneligible => _t({
+    'zh': '仅供预览（受限/未授权嵌入）',
+    'ja': 'プレビューのみ（埋め込み非対応）',
+    'en': 'Preview Only (Ineligible)',
+  });
+  String get coverIneligibleNotice => _t({
+    'zh': '封面版权归原唱片公司/摄影师所有，仅供预览，不可写入本地文件',
+    'ja': 'カバー画像の著作権は保持されています。プレビューのみで埋め込みはできません',
+    'en':
+        'Cover art copyright reserved by owner. Preview only; embedding not permitted.',
+  });
+  String get lyricsIneligibleNotice => _t({
+    'zh': '歌词文本未匹配公有领域文库，仅供预览，不可写入本地文件',
+    'ja': '歌詞はパブリックドメインと照合されませんでした。プレビューのみで埋め込みはできません',
+    'en':
+        'Lyrics text not verified as public domain. Preview only; embedding not permitted.',
+  });
+  String get draftNoticeBanner => _t({
+    'zh': '草稿模式：所选标签仅应用至内存草稿，在编辑器显式保存前不会修改本地音频文件',
+    'ja': 'ドラフトモード：選択したタグはメモリ内にのみ反映され、保存するまでファイルは変更されません',
+    'en':
+        'Draft Only: Changes apply to in-memory draft only and will not be written to files until saved.',
+  });
   String get applyToCurrentTrack =>
       _t({'zh': '仅应用到当前曲目', 'ja': '現在の曲にのみ適用', 'en': 'Apply to current track'});
-  String get applyToAllTracks =>
-      _t({'zh': '应用到全部导入曲目', 'ja': 'すべてのインポート曲に適用', 'en': 'Apply to all tracks'});
+  String get applyToAllTracks => _t({
+    'zh': '应用到全部导入曲目',
+    'ja': 'すべてのインポート曲に適用',
+    'en': 'Apply to all tracks',
+  });
   String get applyToDraftAction =>
       _t({'zh': '应用到草稿', 'ja': 'ドラフトに適用', 'en': 'Apply to Draft'});
-  String get cancelAction =>
-      _t({'zh': '取消', 'ja': 'キャンセル', 'en': 'Cancel'});
+  String get cancelAction => _t({'zh': '取消', 'ja': 'キャンセル', 'en': 'Cancel'});
   String get selectAllFields =>
       _t({'zh': '全选字段', 'ja': 'すべて選択', 'en': 'Select All'});
   String get deselectAllFields =>
       _t({'zh': '全不选', 'ja': 'すべて解除', 'en': 'Deselect All'});
-  String get draftMatchedBadge =>
-      _t({'zh': '已匹配草稿（未保存）', 'ja': '照合済みドラフト（未保存）', 'en': 'Matched Draft (Unsaved)'});
+  String get draftMatchedBadge => _t({
+    'zh': '已匹配草稿（未保存）',
+    'ja': '照合済みドラフト（未保存）',
+    'en': 'Matched Draft (Unsaved)',
+  });
   String get provenanceLabel =>
       _t({'zh': '来源与权利', 'ja': '出所と権利', 'en': 'Provenance & Rights'});
-  String get appliedToTrack =>
-      _t({'zh': '已应用到当前曲目草稿', 'ja': '現在の曲のドラフトに適用しました', 'en': 'Applied to current track draft'});
-  String appliedToNTracks(int n) =>
-      _t({'zh': '已应用到 $n 首曲目草稿', 'ja': '$n 曲のドラフトに適用しました', 'en': 'Applied to $n track drafts'});
-  String get saveTrack =>
-      _t({'zh': '保存曲目', 'ja': '曲を保存', 'en': 'Save Track'});
+  String get appliedToTrack => _t({
+    'zh': '已应用到当前曲目草稿',
+    'ja': '現在の曲のドラフトに適用しました',
+    'en': 'Applied to current track draft',
+  });
+  String appliedToNTracks(int n) => _t({
+    'zh': '已应用到 $n 首曲目草稿',
+    'ja': '$n 曲のドラフトに適用しました',
+    'en': 'Applied to $n track drafts',
+  });
+  String get saveTrack => _t({'zh': '保存曲目', 'ja': '曲を保存', 'en': 'Save Track'});
   String get saveAllChanges =>
       _t({'zh': '保存全部更改', 'ja': 'すべての変更を保存', 'en': 'Save All Changes'});
   String saveAllCount(int n) =>
@@ -631,22 +697,26 @@ class L10n {
       _t({'zh': '清空歌词', 'ja': '歌詞を消去', 'en': 'Clear Lyrics'});
   String get revertChanges =>
       _t({'zh': '放弃更改', 'ja': '変更を破棄', 'en': 'Discard Changes'});
-  String get lyricsHint =>
-      _t({'zh': '输入或编辑歌词文本…', 'ja': '歌詞テキストを入力または編集…', 'en': 'Enter or edit lyrics text…'});
-  String get statusClean =>
-      _t({'zh': '就绪', 'ja': '準備完了', 'en': 'Ready'});
-  String get statusModified =>
-      _t({'zh': '未保存', 'ja': '未保存', 'en': 'Modified'});
-  String get statusSaving =>
-      _t({'zh': '保存中…', 'ja': '保存中…', 'en': 'Saving…'});
-  String get statusSaved =>
-      _t({'zh': '已保存', 'ja': '保存済み', 'en': 'Saved'});
-  String get statusError =>
-      _t({'zh': '错误', 'ja': 'エラー', 'en': 'Error'});
-  String get saveSuccessNotice =>
-      _t({'zh': '标签已成功写入文件', 'ja': 'タグをファイルに保存しました', 'en': 'Tags saved to file successfully'});
-  String batchSaveSuccessNotice(int n) =>
-      _t({'zh': '已成功保存 $n 个音频文件', 'ja': '$n 件の音声ファイルを保存しました', 'en': 'Successfully saved $n audio files'});
+  String get lyricsHint => _t({
+    'zh': '输入或编辑歌词文本…',
+    'ja': '歌詞テキストを入力または編集…',
+    'en': 'Enter or edit lyrics text…',
+  });
+  String get statusClean => _t({'zh': '就绪', 'ja': '準備完了', 'en': 'Ready'});
+  String get statusModified => _t({'zh': '未保存', 'ja': '未保存', 'en': 'Modified'});
+  String get statusSaving => _t({'zh': '保存中…', 'ja': '保存中…', 'en': 'Saving…'});
+  String get statusSaved => _t({'zh': '已保存', 'ja': '保存済み', 'en': 'Saved'});
+  String get statusError => _t({'zh': '错误', 'ja': 'エラー', 'en': 'Error'});
+  String get saveSuccessNotice => _t({
+    'zh': '标签已成功写入文件',
+    'ja': 'タグをファイルに保存しました',
+    'en': 'Tags saved to file successfully',
+  });
+  String batchSaveSuccessNotice(int n) => _t({
+    'zh': '已成功保存 $n 个音频文件',
+    'ja': '$n 件の音声ファイルを保存しました',
+    'en': 'Successfully saved $n audio files',
+  });
   String get saveFailedNotice =>
       _t({'zh': '保存标签失败', 'ja': 'タグの保存に失敗しました', 'en': 'Failed to save tags'});
 }
@@ -656,3 +726,4 @@ final l10nProvider = Provider<L10n>((ref) {
   final lang = ref.watch(settingsProvider).language;
   return L10n(L10n.resolveLanguage(lang));
 });
+

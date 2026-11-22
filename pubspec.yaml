@@ -91,6 +91,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/opencc-1.1.9/
+
   fonts:
     - family: NotoSansSC
       fonts:
@@ -132,3 +135,4 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+

@@ -11,6 +11,7 @@ import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
 import 'package:teigi/core/audio_tags/match/content_provenance.dart';
+import 'package:teigi/core/audio_tags/match/lyrics_conversion.dart';
 import 'package:teigi/core/models/app_settings.dart';
 import 'package:teigi/features/tools/audio_tag_editor/audio_match_dialog.dart';
 import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
@@ -227,7 +228,8 @@ Sleep in heavenly peace.
 
         final strip = find.byWidgetPredicate(
           (w) =>
-              w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
         );
         final stripRect = tester.getRect(strip);
         final stripScrollable = find
@@ -343,8 +345,7 @@ Sleep in heavenly peace.
         expect(find.text('Searching...'), findsOneWidget);
         expect(
           find.byWidgetPredicate(
-            (widget) =>
-                widget is MorphingLoadingIndicator && widget.size == 28,
+            (widget) => widget is MorphingLoadingIndicator && widget.size == 28,
           ),
           findsOneWidget,
         );
@@ -376,7 +377,10 @@ Sleep in heavenly peace.
         }
         expect(tester.getRect(indicator), bounds);
         expect(frames.length, greaterThan(30));
-        expect(frames.map((frame) => frame.path).toSet().length, greaterThan(12));
+        expect(
+          frames.map((frame) => frame.path).toSet().length,
+          greaterThan(12),
+        );
         expect(bounds.size, const Size(28, 28));
         final midpoints = frames
             .where((frame) => frame.progress >= .4 && frame.progress <= .6)
@@ -391,11 +395,19 @@ Sleep in heavenly peace.
             break;
           }
         }
-        expect(expectedStage, 5, reason: 'Expected 0,1,2,3,0 spring midpoint order');
+        expect(
+          expectedStage,
+          5,
+          reason: 'Expected 0,1,2,3,0 spring midpoint order',
+        );
         for (var stage = 0; stage < 4; stage++) {
           final stageFrames = frames
-              .where((frame) => frame.shape == stage &&
-                  frame.progress >= .25 && frame.progress <= .75)
+              .where(
+                (frame) =>
+                    frame.shape == stage &&
+                    frame.progress >= .25 &&
+                    frame.progress <= .75,
+              )
               .toList();
           expect(stageFrames.length, greaterThan(4));
           expect(
@@ -567,6 +579,10 @@ Sleep in heavenly peace.
 
         await tester.tap(find.text('Match Online'));
         await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
 
         // Verify candidate previews
         expect(find.text('Cover Preview'), findsOneWidget);
@@ -628,6 +644,10 @@ Sleep in heavenly peace.
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Match Online'));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
         await tester.pumpAndSettle();
 
         // Checkboxes for cover art and lyrics are enabled without lock icons
@@ -1147,6 +1167,10 @@ Sleep in heavenly peace.
               .first,
         );
         await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
 
         await tester.ensureVisible(find.text('Deselect All'));
         await tester.tap(find.text('Deselect All'));
@@ -1156,6 +1180,10 @@ Sleep in heavenly peace.
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const ValueKey('filter_chip_all')));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Apply to Draft'));
@@ -1346,4 +1374,188 @@ Sleep in heavenly peace.
       },
     );
   });
+
+  testWidgets('script preview is applied to the selected draft candidate', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final candidate = AudioMatchCandidate(
+      id: 'lyrics-script',
+      title: 'Sample',
+      lyrics: '[00:01.00]头发',
+      wordLyrics: '[00:01.00]<00:01.00>头发',
+      ttmlLyrics:
+          '<tt xmlns="urn:ttml"><body><p begin="00:01.000">头发 <span begin="00:01.500" end="00:02.000">发展</span></p></body></tt>',
+      translatedLyrics: '[00:01.00]头发',
+      source: 'LRCLIB',
+      metadataProvenance: const ContentProvenance.openMetadata(),
+      coverPermission: const ContentProvenance.openMetadata(),
+      lyricsPermission: const ContentProvenance.openMetadata(),
+    );
+    final matcher = TestMockMatcher(candidates: [candidate]);
+    AudioMatchResult? result;
+
+    await tester.pumpWidget(
+      await _wrapWithApp(
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () async {
+                result = await showDialog<AudioMatchResult>(
+                  context: context,
+                  builder: (_) => AudioMatchDialog(
+                    currentMetadata: const AudioMetadata(
+                      path: '/test.mp3',
+                      format: 'mp3',
+                      fileSize: 1000,
+                      title: 'Sample',
+                    ),
+                    fileName: 'sample.mp3',
+                    matcher: matcher,
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    Future<void> waitForPreview() async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final formatControl = find.byType(DropdownButtonFormField<LyricsFormat>);
+    await tester.ensureVisible(formatControl);
+    await tester.tap(formatControl);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Word by word').last);
+    await tester.pumpAndSettle();
+    await waitForPreview();
+    expect(find.textContaining('<00:01.00>头发'), findsOneWidget);
+
+    await tester.tap(formatControl);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TTML').last);
+    await tester.pumpAndSettle();
+    await waitForPreview();
+    expect(find.textContaining('begin="00:01.500" end="00:02.000"'), findsOneWidget);
+
+    await tester.tap(find.byType(SwitchListTile).first);
+    await tester.pumpAndSettle();
+    await waitForPreview();
+    expect(find.textContaining('<br/><span data-teigi-bilingual="true">'), findsOneWidget);
+
+    final layoutControl = find.byType(DropdownButtonFormField<BilingualLayout>);
+    await tester.ensureVisible(layoutControl);
+    await tester.tap(layoutControl);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Merged on one line').last);
+    await tester.pumpAndSettle();
+    await waitForPreview();
+    expect(find.textContaining('<br/>'), findsNothing);
+    expect(find.textContaining(' data-teigi-bilingual="true">头发</span>'), findsOneWidget);
+
+    final scriptControl = find.byType(DropdownButtonFormField<ChineseScript>);
+    await tester.ensureVisible(scriptControl);
+    await tester.tap(scriptControl);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Traditional Chinese').last);
+    await tester.pumpAndSettle();
+    await waitForPreview();
+    final visibleText = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data)
+        .whereType<String>()
+        .join(' | ');
+    expect(find.textContaining('\u982d\u9aee'), findsOneWidget, reason: visibleText);
+    final preview = tester.widget<Text>(find.textContaining('<tt xmlns='));
+    final previewLyrics = preview.data!;
+    await tester.tap(find.text('Apply to Draft'));
+    await tester.pumpAndSettle();
+
+    expect(result, isNotNull);
+    expect(result!.candidate.id, 'lyrics-script');
+    expect(result!.candidate.lyrics, previewLyrics);
+    final appliedDraft = result!.selection.applyTo(
+      const AudioMetadata(
+        path: '/test.mp3',
+        format: 'mp3',
+        fileSize: 1000,
+        title: 'Sample',
+      ),
+      result!.candidate,
+    );
+    expect(appliedDraft.lyrics, previewLyrics);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mounted TTML selection falls back to line lyrics when malformed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final candidate = AudioMatchCandidate(
+      id: 'malformed-ttml',
+      title: 'Fallback sample',
+      lyrics: '[00:02.00]line fallback',
+      ttmlLyrics: '<tt><body><p begin="00:01.000">broken</body></tt>',
+      source: 'Fixture',
+      metadataProvenance: const ContentProvenance.openMetadata(),
+      coverPermission: const ContentProvenance.openMetadata(),
+      lyricsPermission: const ContentProvenance.openMetadata(),
+    );
+    final matcher = TestMockMatcher(candidates: [candidate]);
+    await tester.pumpWidget(
+      await _wrapWithApp(
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AudioMatchDialog(
+                  currentMetadata: const AudioMetadata(
+                    path: '/test.mp3',
+                    format: 'mp3',
+                    fileSize: 1000,
+                    title: 'Sample',
+                  ),
+                  fileName: 'sample.mp3',
+                  matcher: matcher,
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final formatControl = find.byType(DropdownButtonFormField<LyricsFormat>);
+    await tester.ensureVisible(formatControl);
+    await tester.tap(formatControl);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TTML').last);
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('[00:02.00]line fallback'), findsOneWidget);
+    expect(find.textContaining('<tt>'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
+

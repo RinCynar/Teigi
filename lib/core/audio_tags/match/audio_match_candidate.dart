@@ -17,6 +17,10 @@ class AudioMatchCandidate {
   final String? trackNumber;
   final String? coverUrl;
   final String? lyrics;
+  final String? wordLyrics;
+  final String? ttmlLyrics;
+  final String? translatedLyrics;
+  final String? romanizedLyrics;
   final String source;
   final double score;
   final MatchConfidence confidence;
@@ -36,6 +40,10 @@ class AudioMatchCandidate {
     this.trackNumber,
     this.coverUrl,
     this.lyrics,
+    this.wordLyrics,
+    this.ttmlLyrics,
+    this.translatedLyrics,
+    this.romanizedLyrics,
     required this.source,
     this.score = 0.0,
     this.confidence = MatchConfidence.medium,
@@ -47,7 +55,11 @@ class AudioMatchCandidate {
   });
 
   bool get hasCover => coverUrl != null && coverUrl!.isNotEmpty;
-  bool get hasLyrics => lyrics != null && lyrics!.trim().isNotEmpty;
+  bool get hasLyrics => [
+    lyrics,
+    wordLyrics,
+    ttmlLyrics,
+  ].any((value) => value != null && value.trim().isNotEmpty);
   bool get ranOnWorkerIsolate => workerIsolateId != null;
 
   AudioMatchCandidate copyWith({
@@ -60,6 +72,10 @@ class AudioMatchCandidate {
     String? trackNumber,
     String? coverUrl,
     String? lyrics,
+    String? wordLyrics,
+    String? ttmlLyrics,
+    String? translatedLyrics,
+    String? romanizedLyrics,
     String? source,
     double? score,
     MatchConfidence? confidence,
@@ -79,6 +95,10 @@ class AudioMatchCandidate {
       trackNumber: trackNumber ?? this.trackNumber,
       coverUrl: coverUrl ?? this.coverUrl,
       lyrics: lyrics ?? this.lyrics,
+      wordLyrics: wordLyrics ?? this.wordLyrics,
+      ttmlLyrics: ttmlLyrics ?? this.ttmlLyrics,
+      translatedLyrics: translatedLyrics ?? this.translatedLyrics,
+      romanizedLyrics: romanizedLyrics ?? this.romanizedLyrics,
       source: source ?? this.source,
       score: score ?? this.score,
       confidence: confidence ?? this.confidence,
@@ -295,3 +315,4 @@ class MatchFieldSelection {
     );
   }
 }
+

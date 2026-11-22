@@ -6,6 +6,7 @@ import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 import 'package:teigi/core/audio_tags/match/audio_tag_matcher.dart';
 import 'package:teigi/core/audio_tags/match/filename_parser.dart';
+import 'package:teigi/core/audio_tags/match/lyrics_conversion.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/theme/tokens.dart';
 
@@ -81,6 +82,13 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
 
   late MatchFieldSelection _selection;
   bool _applyToAll = false;
+  bool _includeBilingualLyrics = false;
+  BilingualLayout _bilingualLayout = BilingualLayout.interleaved;
+  LyricsFormat _lyricsFormat = LyricsFormat.line;
+  ChineseScript _chineseScript = ChineseScript.original;
+  String _formattedLyrics = '';
+  bool _isFormattingLyrics = false;
+  int _lyricsRevision = 0;
   int _mobileTabIndex = 0; // 0: Candidates, 1: Inspect & Select
 
   List<String> get _returnedSources {
@@ -192,6 +200,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       if (results.isNotEmpty && results.first.hasCover) {
         _loadCoverForCandidate(results.first);
       }
+      if (results.isNotEmpty) _refreshLyrics(results.first);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -249,6 +258,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     if (_selectedCandidate != null && _selectedCandidate!.hasCover) {
       _loadCoverForCandidate(_selectedCandidate!);
     }
+    if (_selectedCandidate != null) _refreshLyrics(_selectedCandidate!);
   }
 
   Widget _buildSourceFilterRow(L10n l10n, ColorScheme scheme) {
@@ -326,13 +336,60 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       _mobileTabIndex = 1; // On mobile, automatically jump to inspection pane
     });
     _loadCoverForCandidate(candidate);
+    _refreshLyrics(candidate);
+  }
+
+  Future<void> _refreshLyrics(AudioMatchCandidate candidate) async {
+    final revision = ++_lyricsRevision;
+    if (mounted) setState(() => _isFormattingLyrics = true);
+    String converted;
+    try {
+      converted = await LyricsConversion.formatAndConvert(
+        lineLyrics: candidate.lyrics,
+        wordLyrics: candidate.wordLyrics,
+        ttmlLyrics: candidate.ttmlLyrics,
+        translation: candidate.translatedLyrics,
+        romanization: candidate.romanizedLyrics,
+        format: _lyricsFormat,
+        includeBilingual: _includeBilingualLyrics,
+        layout: _bilingualLayout,
+        script: _chineseScript,
+      );
+    } catch (_) {
+      converted = candidate.lyrics ?? '';
+    }
+    if (!mounted ||
+        revision != _lyricsRevision ||
+        _selectedCandidate?.id != candidate.id) {
+      return;
+    }
+    setState(() {
+      _formattedLyrics = converted;
+      _isFormattingLyrics = false;
+    });
+  }
+
+  void _updateLyricsOptions({
+    bool? bilingual,
+    BilingualLayout? layout,
+    LyricsFormat? format,
+    ChineseScript? script,
+  }) {
+    final candidate = _selectedCandidate;
+    setState(() {
+      _includeBilingualLyrics = bilingual ?? _includeBilingualLyrics;
+      _bilingualLayout = layout ?? _bilingualLayout;
+      _lyricsFormat = format ?? _lyricsFormat;
+      _chineseScript = script ?? _chineseScript;
+    });
+    if (candidate != null) _refreshLyrics(candidate);
   }
 
   void _confirmApply() {
     if (_selectedCandidate == null) return;
     Navigator.of(context).pop(
       AudioMatchResult(
-        candidate: _selectedCandidate!,
+        candidate: _selectedCandidate!.copyWith(lyrics: _formattedLyrics),
         selection: _selection,
         coverBytes: _previewCoverBytes,
         applyToAll: _applyToAll,
@@ -1178,6 +1235,77 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               ),
             ),
             const SizedBox(height: 8),
+            DropdownButtonFormField<LyricsFormat>(
+              initialValue: _lyricsFormat,
+              decoration: InputDecoration(
+                labelText: l10n.lyricsFormat,
+                isDense: true,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: LyricsFormat.line,
+                  child: Text(l10n.lineLyrics),
+                ),
+                DropdownMenuItem(
+                  value: LyricsFormat.word,
+                  child: Text(l10n.wordLyrics),
+                ),
+                DropdownMenuItem(
+                  value: LyricsFormat.ttml,
+                  child: Text(l10n.ttmlLyrics),
+                ),
+              ],
+              onChanged: (value) => _updateLyricsOptions(format: value),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l10n.bilingualLyrics),
+              value: _includeBilingualLyrics,
+              onChanged: (value) => _updateLyricsOptions(bilingual: value),
+            ),
+            if (_includeBilingualLyrics)
+              DropdownButtonFormField<BilingualLayout>(
+                initialValue: _bilingualLayout,
+                decoration: InputDecoration(
+                  labelText: l10n.bilingualLayout,
+                  isDense: true,
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: BilingualLayout.interleaved,
+                    child: Text(l10n.interleavedLayout),
+                  ),
+                  DropdownMenuItem(
+                    value: BilingualLayout.merged,
+                    child: Text(l10n.mergedLayout),
+                  ),
+                ],
+                onChanged: (value) => _updateLyricsOptions(layout: value),
+              ),
+            DropdownButtonFormField<ChineseScript>(
+              initialValue: _chineseScript,
+              decoration: InputDecoration(
+                labelText: l10n.chineseScript,
+                isDense: true,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: ChineseScript.original,
+                  child: Text(l10n.originalScript),
+                ),
+                DropdownMenuItem(
+                  value: ChineseScript.simplified,
+                  child: Text(l10n.simplifiedScript),
+                ),
+                DropdownMenuItem(
+                  value: ChineseScript.traditional,
+                  child: Text(l10n.traditionalScript),
+                ),
+              ],
+              onChanged: (value) => _updateLyricsOptions(script: value),
+            ),
+            const SizedBox(height: 8),
             Container(
               height: 100,
               width: double.infinity,
@@ -1189,7 +1317,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               child: c.hasLyrics
                   ? SingleChildScrollView(
                       child: Text(
-                        c.lyrics!,
+                        _formattedLyrics.isNotEmpty
+                            ? _formattedLyrics
+                            : c.lyrics ?? '',
                         style: const TextStyle(
                           fontSize: 11,
                           fontFamily: 'monospace',
@@ -1501,7 +1631,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       child: Text(l10n.cancelAction),
     );
     final applyButton = FilledButton(
-      onPressed: _selectedCandidate == null ? null : _confirmApply,
+      onPressed: _selectedCandidate == null || _isFormattingLyrics
+          ? null
+          : _confirmApply,
       child: Text(l10n.applyToDraftAction),
     );
 

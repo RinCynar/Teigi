@@ -28,8 +28,8 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
   List<dynamic>? _cachedSongIndex;
 
   LunaBeatMetadataProvider({HttpClient? httpClient, String? baseUrl})
-      : _httpClient = httpClient ?? HttpClient(),
-        _baseUrl = baseUrl ?? 'https://2755337087.github.io/ttml-hub';
+    : _httpClient = httpClient ?? HttpClient(),
+      _baseUrl = baseUrl ?? 'https://2755337087.github.io/ttml-hub';
 
   @override
   String get id => 'lunabeat';
@@ -112,7 +112,8 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
             album: draft.album,
             albumArtist: draft.artist,
             coverUrl: null,
-            lyrics: lyrics,
+            lyrics: lyrics?.lrc,
+            ttmlLyrics: lyrics?.ttml,
             source: 'LunaBeat',
             metadataProvenance: const ContentProvenance.openMetadata(
               source: 'LunaBeat',
@@ -125,7 +126,7 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
               ineligibilityReason: 'LunaBeat does not host cover art',
             ),
             lyricsPermission: LyricsPermissionEvaluator.evaluate(
-              lyrics: lyrics,
+              lyrics: lyrics?.lrc,
               source: 'LunaBeat',
             ),
           ),
@@ -171,7 +172,7 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
     }
   }
 
-  Future<String?> _fetchLyrics(String path) async {
+  Future<_LunaBeatLyrics?> _fetchLyrics(String path) async {
     if (path.isEmpty) return null;
     try {
       final cleanBase = _baseUrl.replaceAll(RegExp(r'/+$'), '');
@@ -189,17 +190,24 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
         if (bytesBuilder.length > 1024 * 1024) break;
       }
 
-      final ttmlContent =
-          utf8.decode(bytesBuilder.toBytes(), allowMalformed: true);
+      final ttmlContent = utf8.decode(
+        bytesBuilder.toBytes(),
+        allowMalformed: true,
+      );
       final lrc = _convertTtmlToLrc(ttmlContent);
-      return lrc.isNotEmpty ? lrc : null;
+      return lrc.isNotEmpty
+          ? _LunaBeatLyrics(lrc: lrc, ttml: ttmlContent)
+          : null;
     } catch (_) {
       return null;
     }
   }
 
   static String _convertTtmlToLrc(String ttml) {
-    final pTagRegex = RegExp(r'<p\s+[^>]*begin="([^"]+)"[^>]*>(.*?)</p>', dotAll: true);
+    final pTagRegex = RegExp(
+      r'<p\s+[^>]*begin="([^"]+)"[^>]*>(.*?)</p>',
+      dotAll: true,
+    );
     final matches = pTagRegex.allMatches(ttml);
     final lines = <String>[];
     for (final m in matches) {
@@ -218,6 +226,13 @@ class LunaBeatMetadataProvider implements AudioMetadataProvider {
 
   @override
   Future<Uint8List?> fetchCoverBytes(String coverUrl) async => null;
+}
+
+class _LunaBeatLyrics {
+  final String lrc;
+  final String ttml;
+
+  const _LunaBeatLyrics({required this.lrc, required this.ttml});
 }
 
 class _LunaBeatDraft {
@@ -242,3 +257,4 @@ class _LunaBeatDraftScore {
 
   const _LunaBeatDraftScore({required this.draft, required this.score});
 }
+

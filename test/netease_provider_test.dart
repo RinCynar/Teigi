@@ -191,6 +191,9 @@ void main() {
         "lyric":
             "[00:00.000] 作词 : Stock Aitken Waterman\n[00:18.684]We're no strangers to love\n[00:22.657]You know the rules and so do I\n[00:42.985]Never gonna give you up\n",
       },
+      "yrc": {"lyric": "[0,1000](0,500,0)Never (0,500,0)give"},
+      "tlyric": {"lyric": "[00:18.684]我们不陌生"},
+      "romalrc": {"lyric": "[00:18.684]wo men bu mo sheng"},
     };
 
     final fakeCoverBytes = Uint8List.fromList([
@@ -266,6 +269,9 @@ void main() {
         expect(c1.hasCover, isTrue);
         expect(c1.hasLyrics, isTrue);
         expect(c1.lyrics, contains("We're no strangers to love"));
+        expect(c1.wordLyrics, contains('Never'));
+        expect(c1.translatedLyrics, contains('我们不陌生'));
+        expect(c1.romanizedLyrics, contains('wo men bu mo sheng'));
         expect(c1.coverPermission.isEligible, isTrue);
         expect(c1.lyricsPermission.isEligible, isTrue);
 
@@ -470,3 +476,4 @@ void main() {
     );
   });
 }
+

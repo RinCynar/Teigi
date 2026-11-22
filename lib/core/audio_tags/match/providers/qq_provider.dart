@@ -36,9 +36,9 @@ class QqMetadataProvider implements AudioMetadataProvider {
     HttpClient? httpClient,
     String? searchBaseUrl,
     String? lyricBaseUrl,
-  })  : _httpClient = httpClient ?? HttpClient(),
-        _searchBaseUrl = searchBaseUrl ?? 'https://c.y.qq.com',
-        _lyricBaseUrl = lyricBaseUrl ?? 'https://c.y.qq.com';
+  }) : _httpClient = httpClient ?? HttpClient(),
+       _searchBaseUrl = searchBaseUrl ?? 'https://c.y.qq.com',
+       _lyricBaseUrl = lyricBaseUrl ?? 'https://c.y.qq.com';
 
   @override
   String get id => 'qq';
@@ -55,8 +55,8 @@ class QqMetadataProvider implements AudioMetadataProvider {
   }) async {
     final effectiveQuery = (title != null && title.trim().isNotEmpty)
         ? (artist != null && artist.trim().isNotEmpty
-            ? '${title.trim()} ${artist.trim()}'
-            : title.trim())
+              ? '${title.trim()} ${artist.trim()}'
+              : title.trim())
         : query.trim();
 
     if (effectiveQuery.isEmpty) {
@@ -115,10 +115,10 @@ class QqMetadataProvider implements AudioMetadataProvider {
             }
           }
         }
-        final artistText =
-            singerNames.isNotEmpty ? singerNames.join(' / ') : null;
-        final primaryArtist =
-            singerNames.isNotEmpty ? singerNames.first : null;
+        final artistText = singerNames.isNotEmpty
+            ? singerNames.join(' / ')
+            : null;
+        final primaryArtist = singerNames.isNotEmpty ? singerNames.first : null;
 
         // Album & Cover
         final albumName = item['albumname'] as String?;
@@ -176,7 +176,10 @@ class QqMetadataProvider implements AudioMetadataProvider {
             albumArtist: draft.albumArtist,
             year: draft.year,
             coverUrl: draft.coverUrl,
-            lyrics: lyrics,
+            lyrics: lyrics?.line,
+            wordLyrics: lyrics?.word,
+            translatedLyrics: lyrics?.translation,
+            romanizedLyrics: lyrics?.romanization,
             source: 'QQ Music',
             metadataProvenance: const ContentProvenance.openMetadata(
               source: 'QQ Music',
@@ -187,7 +190,7 @@ class QqMetadataProvider implements AudioMetadataProvider {
               source: 'QQ Music',
             ),
             lyricsPermission: LyricsPermissionEvaluator.evaluate(
-              lyrics: lyrics,
+              lyrics: lyrics?.line ?? lyrics?.word,
               source: 'QQ Music',
             ),
           ),
@@ -200,7 +203,7 @@ class QqMetadataProvider implements AudioMetadataProvider {
     }
   }
 
-  Future<String?> _fetchLyrics(String songMid) async {
+  Future<_QqLyrics?> _fetchLyrics(String songMid) async {
     if (songMid.isEmpty) return null;
     try {
       final uri = Uri.parse(
@@ -224,12 +227,30 @@ class QqMetadataProvider implements AudioMetadataProvider {
       final data = json.decode(jsonStr) as Map<String, dynamic>?;
       if (data == null) return null;
 
-      final lyricRaw = data['lyric'] as String?;
-      if (lyricRaw != null && lyricRaw.trim().isNotEmpty) {
-        final unescaped = _unescapeHtml(lyricRaw.trim());
-        return unescaped.isNotEmpty ? unescaped : null;
+      String? field(String key) {
+        final value = data[key] as String?;
+        if (value == null || value.trim().isEmpty) return null;
+        return _unescapeHtml(value.trim());
       }
-      return null;
+
+      final line = field('lyric');
+      final word = field('yrc');
+      final translation = field('trans');
+      final romanization = field('roma');
+      if ([
+        line,
+        word,
+        translation,
+        romanization,
+      ].every((value) => value == null || value.trim().isEmpty)) {
+        return null;
+      }
+      return _QqLyrics(
+        line: line,
+        word: word,
+        translation: translation,
+        romanization: romanization,
+      );
     } catch (_) {
       return null;
     }
@@ -277,6 +298,15 @@ class QqMetadataProvider implements AudioMetadataProvider {
   }
 }
 
+class _QqLyrics {
+  final String? line;
+  final String? word;
+  final String? translation;
+  final String? romanization;
+
+  const _QqLyrics({this.line, this.word, this.translation, this.romanization});
+}
+
 class _QqSongDraft {
   final String id;
   final String songMid;
@@ -298,3 +328,4 @@ class _QqSongDraft {
     this.coverUrl,
   });
 }
+

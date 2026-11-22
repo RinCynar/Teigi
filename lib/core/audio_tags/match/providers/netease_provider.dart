@@ -48,8 +48,8 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
   }) async {
     final effectiveQuery = (title != null && title.trim().isNotEmpty)
         ? (artist != null && artist.trim().isNotEmpty
-            ? '${title.trim()} ${artist.trim()}'
-            : title.trim())
+              ? '${title.trim()} ${artist.trim()}'
+              : title.trim())
         : query.trim();
 
     if (effectiveQuery.isEmpty) {
@@ -113,10 +113,10 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
             }
           }
         }
-        final artistText =
-            artistNames.isNotEmpty ? artistNames.join(' / ') : null;
-        final primaryArtist =
-            artistNames.isNotEmpty ? artistNames.first : null;
+        final artistText = artistNames.isNotEmpty
+            ? artistNames.join(' / ')
+            : null;
+        final primaryArtist = artistNames.isNotEmpty ? artistNames.first : null;
 
         // Album & Cover
         final al =
@@ -194,7 +194,10 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
             year: draft.year,
             trackNumber: draft.trackNumber,
             coverUrl: draft.coverUrl,
-            lyrics: lyrics,
+            lyrics: lyrics?.line,
+            wordLyrics: lyrics?.word,
+            translatedLyrics: lyrics?.translation,
+            romanizedLyrics: lyrics?.romanization,
             source: 'NetEase',
             metadataProvenance: const ContentProvenance.openMetadata(
               source: 'NetEase',
@@ -205,7 +208,7 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
               source: 'NetEase Cloud Music',
             ),
             lyricsPermission: LyricsPermissionEvaluator.evaluate(
-              lyrics: lyrics,
+              lyrics: lyrics?.line ?? lyrics?.word,
               source: 'NetEase Cloud Music',
             ),
           ),
@@ -219,7 +222,7 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
   }
 
   /// Fetches lyrics from the public NetEase lyric API.
-  Future<String?> _fetchLyrics(String songId) async {
+  Future<_NeteaseLyrics?> _fetchLyrics(String songId) async {
     try {
       final uri = Uri.parse(
         '$_baseUrl/api/song/lyric?id=${Uri.encodeQueryComponent(songId)}&lv=1&kv=1&tv=-1',
@@ -241,14 +244,26 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
       final data = json.decode(jsonStr) as Map<String, dynamic>?;
       if (data == null) return null;
 
-      final lrc = data['lrc'] as Map<String, dynamic>?;
-      if (lrc == null) return null;
-
-      final lyricText = lrc['lyric'] as String?;
-      if (lyricText != null && lyricText.trim().isNotEmpty) {
-        return lyricText.trim();
+      String? field(String key) =>
+          (data[key] as Map<String, dynamic>?)?['lyric'] as String?;
+      final line = field('lrc');
+      final word = field('yrc');
+      final translation = field('tlyric');
+      final romanization = field('romalrc');
+      if ([
+        line,
+        word,
+        translation,
+        romanization,
+      ].every((value) => value == null || value.trim().isEmpty)) {
+        return null;
       }
-      return null;
+      return _NeteaseLyrics(
+        line: line,
+        word: word,
+        translation: translation,
+        romanization: romanization,
+      );
     } catch (_) {
       return null;
     }
@@ -279,6 +294,20 @@ class NeteaseMetadataProvider implements AudioMetadataProvider {
   }
 }
 
+class _NeteaseLyrics {
+  final String? line;
+  final String? word;
+  final String? translation;
+  final String? romanization;
+
+  const _NeteaseLyrics({
+    this.line,
+    this.word,
+    this.translation,
+    this.romanization,
+  });
+}
+
 class _NeteaseSongDraft {
   final String id;
   final String title;
@@ -300,3 +329,4 @@ class _NeteaseSongDraft {
     this.coverUrl,
   });
 }
+

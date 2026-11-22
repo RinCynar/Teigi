@@ -120,69 +120,89 @@ void main() {
               "pubtime": 1252425600,
               "singer": [
                 {"id": 8215, "mid": "001gy2OU2BXAZ2", "name": "The Beatles"},
-                {"id": 8216, "mid": "002abc", "name": "Paul McCartney"}
-              ]
-            }
-          ]
-        }
-      }
+                {"id": 8216, "mid": "002abc", "name": "Paul McCartney"},
+              ],
+            },
+          ],
+        },
+      },
     };
 
     const lyricFixture = {
       "retcode": 0,
       "code": 0,
-      "lyric": "[00:00.00]Yesterday&#32;&#40;Remastered&#41;&#10;[00:05.71]Yesterday&#10;[00:08.77]All my troubles seemed so far away"
+      "lyric":
+          "[00:00.00]Yesterday&#32;&#40;Remastered&#41;&#10;[00:05.71]Yesterday&#10;[00:08.77]All my troubles seemed so far away",
+      "yrc": "[0,1000](0,500,0)Yesterday",
+      "trans": "[00:00.00]昨日",
+      "roma": "[00:00.00]zuo ri",
     };
 
-    test('parses song metadata, cover art URL, and unescaped lyrics correctly', () async {
-      final fakeClient = _FakeHttpClient(
-        onGet: (url) {
-          if (url.path.contains('search_for_qq_cp')) {
-            return _FakeHttpClientResponse(
-              statusCode: 200,
-              bytes: utf8.encode(jsonEncode(searchFixture)),
-            );
-          }
-          if (url.path.contains('fcg_query_lyric_new.fcg')) {
-            return _FakeHttpClientResponse(
-              statusCode: 200,
-              bytes: utf8.encode(jsonEncode(lyricFixture)),
-            );
-          }
-          return _FakeHttpClientResponse(statusCode: 404, bytes: const []);
-        },
-      );
+    test(
+      'parses song metadata, cover art URL, and unescaped lyrics correctly',
+      () async {
+        final fakeClient = _FakeHttpClient(
+          onGet: (url) {
+            if (url.path.contains('search_for_qq_cp')) {
+              return _FakeHttpClientResponse(
+                statusCode: 200,
+                bytes: utf8.encode(jsonEncode(searchFixture)),
+              );
+            }
+            if (url.path.contains('fcg_query_lyric_new.fcg')) {
+              return _FakeHttpClientResponse(
+                statusCode: 200,
+                bytes: utf8.encode(jsonEncode(lyricFixture)),
+              );
+            }
+            return _FakeHttpClientResponse(statusCode: 404, bytes: const []);
+          },
+        );
 
-      final provider = QqMetadataProvider(httpClient: fakeClient);
-      final results = await provider.search(query: 'Yesterday', artist: 'The Beatles');
+        final provider = QqMetadataProvider(httpClient: fakeClient);
+        final results = await provider.search(
+          query: 'Yesterday',
+          artist: 'The Beatles',
+        );
 
-      expect(results, hasLength(1));
-      final candidate = results.first;
-      expect(candidate.id, equals('qq_004bEn504X4i8M'));
-      expect(candidate.title, equals('Yesterday (Remastered 2009)'));
-      expect(candidate.artist, equals('The Beatles / Paul McCartney'));
-      expect(candidate.album, equals('Help!'));
-      expect(candidate.albumArtist, equals('The Beatles'));
-      expect(candidate.year, equals('2009'));
-      expect(candidate.source, equals('QQ Music'));
-      expect(candidate.coverUrl, contains('002W20Zb3WNV8y'));
-      expect(candidate.hasCover, isTrue);
-      expect(candidate.hasLyrics, isTrue);
-      expect(candidate.lyrics, contains('Yesterday (Remastered)'));
-      expect(candidate.lyrics, contains('All my troubles seemed so far away'));
-      expect(candidate.coverPermission.isEligible, isTrue);
-      expect(candidate.lyricsPermission.isEligible, isTrue);
-    });
+        expect(results, hasLength(1));
+        final candidate = results.first;
+        expect(candidate.id, equals('qq_004bEn504X4i8M'));
+        expect(candidate.title, equals('Yesterday (Remastered 2009)'));
+        expect(candidate.artist, equals('The Beatles / Paul McCartney'));
+        expect(candidate.album, equals('Help!'));
+        expect(candidate.albumArtist, equals('The Beatles'));
+        expect(candidate.year, equals('2009'));
+        expect(candidate.source, equals('QQ Music'));
+        expect(candidate.coverUrl, contains('002W20Zb3WNV8y'));
+        expect(candidate.hasCover, isTrue);
+        expect(candidate.hasLyrics, isTrue);
+        expect(candidate.lyrics, contains('Yesterday (Remastered)'));
+        expect(
+          candidate.lyrics,
+          contains('All my troubles seemed so far away'),
+        );
+        expect(candidate.wordLyrics, contains('Yesterday'));
+        expect(candidate.translatedLyrics, contains('昨日'));
+        expect(candidate.romanizedLyrics, contains('zuo ri'));
+        expect(candidate.coverPermission.isEligible, isTrue);
+        expect(candidate.lyricsPermission.isEligible, isTrue);
+      },
+    );
 
-    test('handles empty results and network error responses gracefully', () async {
-      final fakeClient = _FakeHttpClient(
-        onGet: (url) => _FakeHttpClientResponse(statusCode: 500, bytes: const []),
-      );
+    test(
+      'handles empty results and network error responses gracefully',
+      () async {
+        final fakeClient = _FakeHttpClient(
+          onGet: (url) =>
+              _FakeHttpClientResponse(statusCode: 500, bytes: const []),
+        );
 
-      final provider = QqMetadataProvider(httpClient: fakeClient);
-      final results = await provider.search(query: 'Nonexistent');
-      expect(results, isEmpty);
-    });
+        final provider = QqMetadataProvider(httpClient: fakeClient);
+        final results = await provider.search(query: 'Nonexistent');
+        expect(results, isEmpty);
+      },
+    );
 
     test('handles malformed JSON gracefully', () async {
       final fakeClient = _FakeHttpClient(
@@ -198,15 +218,26 @@ void main() {
     });
 
     test('fetches binary cover bytes with Referer', () async {
-      final fakeCover = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x01, 0x02]);
+      final fakeCover = Uint8List.fromList([
+        0xFF,
+        0xD8,
+        0xFF,
+        0xE0,
+        0x01,
+        0x02,
+      ]);
       final fakeClient = _FakeHttpClient(
-        onGet: (url) => _FakeHttpClientResponse(statusCode: 200, bytes: fakeCover),
+        onGet: (url) =>
+            _FakeHttpClientResponse(statusCode: 200, bytes: fakeCover),
       );
 
       final provider = QqMetadataProvider(httpClient: fakeClient);
-      final bytes = await provider.fetchCoverBytes('https://y.gtimg.cn/music/photo_new/cover.jpg');
+      final bytes = await provider.fetchCoverBytes(
+        'https://y.gtimg.cn/music/photo_new/cover.jpg',
+      );
       expect(bytes, isNotNull);
       expect(bytes, equals(fakeCover));
     });
   });
 }
+
