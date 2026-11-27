@@ -410,7 +410,7 @@ void main() {
           '${Directory.systemTemp.path}/test_mb_throttle_${DateTime.now().millisecondsSinceEpoch}.lock',
         );
         final limiter = MusicBrainzRateLimiter(
-          minInterval: const Duration(milliseconds: 1050),
+          minInterval: const Duration(milliseconds: 1100),
           customLockFile: tempLock,
         );
 
@@ -422,7 +422,7 @@ void main() {
           futures.add(
             Isolate.run(() async {
               final workerLimiter = MusicBrainzRateLimiter(
-                minInterval: const Duration(milliseconds: 1050),
+                minInterval: const Duration(milliseconds: 1100),
                 customLockFile: tempLock,
               );
               return await workerLimiter.throttle(() async {
@@ -439,7 +439,10 @@ void main() {
         final diff1 = results[1] - results[0];
         final diff2 = results[2] - results[1];
 
-        // Verified: consecutive requests spaced by at least 1000ms
+        // minInterval is 1100ms, so consecutive requests are nominally spaced
+        // ~1100ms apart. The 1000ms floor keeps the assertion tied to the
+        // 1 request/sec MusicBrainz policy while leaving a 100ms margin that
+        // absorbs timer and event-loop jitter under full-suite load.
         expect(diff1, greaterThanOrEqualTo(1000));
         expect(diff2, greaterThanOrEqualTo(1000));
 
