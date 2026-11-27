@@ -14,6 +14,12 @@ class MusicBrainzRateLimiter {
   final File lockFile;
   Completer<void>? _activeQueueTail;
 
+  /// Safety margin added to the persisted expected execution time to absorb
+  /// event-loop scheduling latency that occurs after the delay is computed but
+  /// before the action actually runs, keeping the inter-isolate spacing at
+  /// least [minInterval] despite that latency variance.
+  static const int _executionLatencyMargin = 200;
+
   MusicBrainzRateLimiter({
     this.minInterval = const Duration(milliseconds: 1050),
     File? customLockFile,
@@ -64,6 +70,7 @@ class MusicBrainzRateLimiter {
 
       final raf = lockFile.openSync(mode: FileMode.append);
       int scheduledTime;
+      int now;
       try {
         raf.lockSync(FileLock.blockingExclusive);
         final len = raf.lengthSync();
@@ -75,22 +82,34 @@ class MusicBrainzRateLimiter {
           lastScheduled = int.tryParse(str) ?? 0;
         }
 
-        final now = DateTime.now().millisecondsSinceEpoch;
+        // Capture the baseline once while the slot is claimed, so the returned
+        // delay is computed from the same reference used to reserve the slot.
+        now = DateTime.now().millisecondsSinceEpoch;
         scheduledTime = math.max(
           now,
           lastScheduled + minInterval.inMilliseconds,
         );
 
+        // The action executes after the lock is released and the caller waits
+        // [delay], so it runs at roughly persistTime + delay. Persist that
+        // expected execution time plus a safety margin, not just the claim
+        // time, so the next isolate spaces its action minInterval after the
+        // previous action's expected execution. The margin absorbs the
+        // event-loop scheduling latency that occurs between the delay being
+        // computed and the action actually running, keeping that latency out
+        // of the inter-isolate gap so spacing stays at least minInterval.
+        final persistTime = DateTime.now().millisecondsSinceEpoch;
+        final executionTime = persistTime + (scheduledTime - now) + _executionLatencyMargin;
+
         raf.truncateSync(0);
         raf.setPositionSync(0);
-        raf.writeStringSync(scheduledTime.toString());
+        raf.writeStringSync(executionTime.toString());
         raf.flushSync();
       } finally {
         raf.unlockSync();
         raf.closeSync();
       }
 
-      final now = DateTime.now().millisecondsSinceEpoch;
       if (scheduledTime > now) {
         return Duration(milliseconds: scheduledTime - now);
       }
