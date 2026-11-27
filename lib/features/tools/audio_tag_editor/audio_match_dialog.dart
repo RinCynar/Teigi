@@ -1049,7 +1049,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
             ],
           ),
         ),
-        const Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.grey),
+        Icon(Icons.arrow_forward_rounded, size: 14, color: scheme.onSurfaceVariant),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -1504,7 +1504,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: onChanged == null ? Colors.grey : null,
+            color: onChanged == null ? Theme.of(context).colorScheme.onSurfaceVariant : null,
           ),
         ),
       ],
