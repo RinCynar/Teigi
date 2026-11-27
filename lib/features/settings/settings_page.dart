@@ -12,6 +12,7 @@ import 'package:teigi/providers/ffmpeg_provider.dart';
 import 'package:teigi/providers/quick_formats_provider.dart';
 import 'package:teigi/providers/settings_provider.dart';
 import 'package:teigi/theme/tokens.dart';
+import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
 
 /// 设置页：扁平化纵向卡片流，包含转换配置、外观、行为、快捷格式以及内嵌关于信息。
 class SettingsPage extends ConsumerWidget {
@@ -418,7 +419,7 @@ class _StatusRow extends ConsumerWidget {
     return ffmpegStatus.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(8),
-        child: LinearProgressIndicator(),
+        child: MorphingLoadingIndicator(),
       ),
       error: (e, _) => _statusChip(
         scheme.errorContainer,

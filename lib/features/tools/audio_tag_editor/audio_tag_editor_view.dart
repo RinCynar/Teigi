@@ -16,6 +16,7 @@ import 'package:teigi/features/tools/audio_tag_editor/audio_match_dialog.dart';
 import 'package:teigi/i18n/strings.dart';
 import 'package:teigi/shared/layout/content_constraint.dart';
 import 'package:teigi/theme/tokens.dart';
+import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
 
 /// Status indicating disk synchronization and draft state of an audio track.
 enum TrackSaveStatus {
@@ -237,7 +238,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                   ),
                   if (_isLoading) ...[
                     const SizedBox(height: TeigiSpacing.sm),
-                    const LinearProgressIndicator(minHeight: 3),
+                    const MorphingLoadingIndicator(size: 16),
                   ],
                   const SizedBox(height: TeigiSpacing.md),
 
@@ -702,14 +703,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 10,
-              height: 10,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.primary,
-              ),
-            ),
+            const MorphingLoadingIndicator(size: 12),
             if (!compact) ...[
               const SizedBox(width: 4),
               Text(
@@ -1640,14 +1634,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.primary,
-              ),
-            ),
+            const MorphingLoadingIndicator(size: 12),
             const SizedBox(width: 6),
             Text(
               l10n.statusSaving,
