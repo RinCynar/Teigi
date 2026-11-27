@@ -41,8 +41,13 @@ class BatchConfigSheet extends ConsumerStatefulWidget {
         return Align(
           alignment: Alignment.centerRight,
           child: Material(
-            elevation: 2,
             color: Theme.of(ctx).colorScheme.surfaceContainerLow,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(
+                color: Theme.of(ctx).colorScheme.borderSubtle,
+                width: 1,
+              ),
+            ),
             child: SizedBox(
               width: TeigiBreakpoints.configSheet,
               height: MediaQuery.sizeOf(ctx).height,

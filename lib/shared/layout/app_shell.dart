@@ -122,8 +122,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                           child: Material(
-                            elevation: 3,
-                            shadowColor: scheme.shadow.withValues(alpha: 0.28),
                             color: scheme.surfaceContainerHigh,
                             shape: StadiumBorder(
                               side: BorderSide(
