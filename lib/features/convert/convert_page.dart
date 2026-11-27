@@ -77,28 +77,16 @@ class ConvertPage extends ConsumerStatefulWidget {
 
 class _ConvertPageState extends ConsumerState<ConvertPage> {
   final ScrollController _leftScrollController = ScrollController();
-  bool _showLeftAddFab = false;
 
   @override
   void initState() {
     super.initState();
-    _leftScrollController.addListener(_onLeftScroll);
   }
 
   @override
   void dispose() {
-    _leftScrollController.removeListener(_onLeftScroll);
     _leftScrollController.dispose();
     super.dispose();
-  }
-
-  void _onLeftScroll() {
-    if (!_leftScrollController.hasClients) return;
-    // 当左栏向下滚动使顶部的 Add Files 卡片移出视口时，浮现快捷添加按钮
-    final show = _leftScrollController.offset > 180;
-    if (show != _showLeftAddFab) {
-      setState(() => _showLeftAddFab = show);
-    }
   }
 
   Future<void> _addFromPicker() async {
@@ -253,7 +241,6 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
                   )
                 : _DesktopConvertLayout(
                     leftScrollController: _leftScrollController,
-                    showLeftAddFab: _showLeftAddFab,
                     onAddFiles: _addFromPicker,
                     onDropFiles: _onDropFiles,
                     onSelectPreset: _onSelectPreset,
@@ -269,7 +256,6 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
 /// 桌面端宽屏双栏布局：左右比例约为 10:23 (约 1:2.3)
 class _DesktopConvertLayout extends StatelessWidget {
   final ScrollController leftScrollController;
-  final bool showLeftAddFab;
   final VoidCallback onAddFiles;
   final ValueChanged<List<MediaFile>> onDropFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
@@ -277,7 +263,6 @@ class _DesktopConvertLayout extends StatelessWidget {
 
   const _DesktopConvertLayout({
     required this.leftScrollController,
-    required this.showLeftAddFab,
     required this.onAddFiles,
     required this.onDropFiles,
     required this.onSelectPreset,
@@ -296,7 +281,6 @@ class _DesktopConvertLayout extends StatelessWidget {
           flex: 1,
           child: _DesktopLeftPanel(
             scrollController: leftScrollController,
-            showAddFab: showLeftAddFab,
             onAddFiles: onAddFiles,
             onDropFiles: onDropFiles,
             onSelectPreset: onSelectPreset,
@@ -324,14 +308,12 @@ class _DesktopConvertLayout extends StatelessWidget {
 
 class _DesktopLeftPanel extends ConsumerWidget {
   final ScrollController scrollController;
-  final bool showAddFab;
   final VoidCallback onAddFiles;
   final ValueChanged<List<MediaFile>> onDropFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
 
   const _DesktopLeftPanel({
     required this.scrollController,
-    required this.showAddFab,
     required this.onAddFiles,
     required this.onDropFiles,
     required this.onSelectPreset,
@@ -340,49 +322,44 @@ class _DesktopLeftPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(l10nProvider);
+    final scheme = Theme.of(context).colorScheme;
 
-    return Stack(
+    return Column(
       children: [
-        ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(
-            TeigiSpacing.md,
-            TeigiSpacing.md,
-            TeigiSpacing.sm,
-            TeigiSpacing.xxl + 32,
-          ),
-          children: [
-            const FfmpegStatusBanner(),
-            _HeroWorkbench(
-              isMobile: false,
-              l10n: l10n,
-              onAddFiles: onAddFiles,
-              onDropFiles: onDropFiles,
+        // 上部：独立可滚动的格式选择区（Recent + All Presets）
+        Expanded(
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(
+              TeigiSpacing.md,
+              TeigiSpacing.md,
+              TeigiSpacing.sm,
+              TeigiSpacing.lg,
             ),
-            const SizedBox(height: TeigiSpacing.xl),
-            PresetsBrowser(
-              scrollable: false,
-              onSelectPreset: onSelectPreset,
-            ),
-          ],
-        ),
-        Positioned(
-          bottom: 20,
-          right: 20,
-          child: AnimatedScale(
-            scale: showAddFab ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutBack,
-            child: AnimatedOpacity(
-              opacity: showAddFab ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 150),
-              child: FloatingActionButton.small(
-                heroTag: 'left_add_files_fab',
-                tooltip: l10n.addFiles,
-                onPressed: onAddFiles,
-                child: const Icon(Icons.add_rounded),
+            children: [
+              const FfmpegStatusBanner(),
+              const SizedBox(height: TeigiSpacing.lg),
+              PresetsBrowser(
+                scrollable: false,
+                onSelectPreset: onSelectPreset,
               ),
-            ),
+            ],
+          ),
+        ),
+        // 分割线：1px Outline Variant 实线分隔
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: scheme.outlineVariant,
+        ),
+        // 底部：固定的 Add Files 放置卡片，始终钉在左下，不随上部滚动
+        Padding(
+          padding: const EdgeInsets.all(TeigiSpacing.md),
+          child: _HeroWorkbench(
+            isMobile: false,
+            l10n: l10n,
+            onAddFiles: onAddFiles,
+            onDropFiles: onDropFiles,
           ),
         ),
       ],
