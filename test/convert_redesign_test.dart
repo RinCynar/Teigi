@@ -228,10 +228,14 @@ void main() {
       // 验证没有使用任何高斯模糊 BackdropFilter 滤镜
       expect(find.byType(BackdropFilter), findsNothing);
 
-      // 验证包含胶囊形状与边距的外层 Material
+      // 验证包含胶囊形状与实体表面填充的外层 Material，且无投影/elevation（R9.3）
       final materials = tester.widgetList<Material>(find.byType(Material));
       final floatingCapsule = materials.any(
-        (m) => m.shape is StadiumBorder && m.elevation > 0,
+        (m) =>
+            m.shape is StadiumBorder &&
+            m.elevation == 0 &&
+            m.color != null &&
+            m.color!.a == 1.0,
       );
       expect(floatingCapsule, isTrue);
     });
