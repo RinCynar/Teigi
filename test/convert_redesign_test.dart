@@ -100,19 +100,27 @@ void main() {
       );
     });
 
-    testWidgets('左侧面板向下滚动时平滑浮现 + 添加悬浮按钮', (tester) async {
+    testWidgets('左侧面板添加文件卡片在滚动时保持固定(Pinned)', (tester) async {
       await pumpApp(tester, size: const Size(1280, 800));
 
-      // 顶部可见时，悬浮添加按钮 scale 为 0
-      final initialFabFinder = find.byTooltip('添加文件');
-      expect(initialFabFinder, findsWidgets);
+      // 1. 验证添加文件卡片可见且位置固定
+      final addBtnFinder = find.widgetWithText(FilledButton, '添加文件');
+      expect(addBtnFinder, findsOneWidget);
+      final Rect initialRect = tester.getRect(addBtnFinder);
 
-      // 向下滚动左侧面板
+      // 2. 验证不再有滚动触发的悬浮按钮 (Tooltip '添加文件' 仅在 FAB 上)
+      expect(find.byTooltip('添加文件'), findsNothing);
+
+      // 3. 向下滚动左侧面板
       await tester.drag(find.byType(ListView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
 
-      // 验证滚动后包含添加文件工具提示与加号图标
-      expect(find.byIcon(Icons.add_rounded), findsWidgets);
+      // 4. 验证添加文件卡片依然可见且位置未随滚动而移动
+      expect(addBtnFinder, findsOneWidget);
+      final Rect finalRect = tester.getRect(addBtnFinder);
+      expect(finalRect.bottom, closeTo(initialRect.bottom, 1.0));
+      expect(finalRect.left, closeTo(initialRect.left, 1.0));
+      expect(finalRect.top, closeTo(initialRect.top, 1.0));
     });
 
     testWidgets('Convert 左侧预设卡片网格随容器自适应铺满整行', (tester) async {
