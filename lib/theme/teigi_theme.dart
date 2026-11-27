@@ -110,7 +110,15 @@ class TeigiTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: TeigiRadii.medium),
+        backgroundColor: scheme.surfaceContainer,
+        contentTextStyle: TextStyle(color: scheme.onSurface),
+        shape: RoundedRectangleBorder(
+          borderRadius: TeigiRadii.medium,
+          side: BorderSide(
+            color: scheme.borderSubtle,
+            width: 1,
+          ),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.borderSubtle,
