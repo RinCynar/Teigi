@@ -400,7 +400,7 @@ class _DesktopRightPanel extends ConsumerWidget {
           right: 24,
           child: FloatingActionButton.extended(
             heroTag: 'desktop_start_conversion_fab',
-            elevation: 3,
+            elevation: 0,
             onPressed: running
                 ? null
                 : (hasQueuedTasks ? onStart : null),
@@ -477,7 +477,7 @@ class _MobileConvertLayout extends ConsumerWidget {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   shape: const StadiumBorder(),
-                  elevation: 2,
+                  elevation: 0,
                 ),
                 onPressed: running
                     ? null
