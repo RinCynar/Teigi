@@ -492,7 +492,7 @@ class _StatusRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: TeigiRadii.medium,
       ),
       child: Row(
         children: [
@@ -527,10 +527,25 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // The emphasized section uses the highest surface tier to stand out;
+    // user-created content sits one tier above the default sections.
+    final fill = switch (sectionKey) {
+      'appearance' => scheme.surfaceContainerHighest,
+      'quick-formats' => scheme.surfaceContainer,
+      _ => scheme.surfaceContainerLow,
+    };
+    final emphasized = sectionKey == 'appearance';
+    final accentContainer = emphasized
+        ? scheme.tertiaryContainer
+        : scheme.secondaryContainer;
+    final onAccentContainer = emphasized
+        ? scheme.onTertiaryContainer
+        : scheme.onSecondaryContainer;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Material(
-        color: scheme.surfaceContainerLow,
+        color: fill,
         shape: RoundedRectangleBorder(
           borderRadius: TeigiRadii.card,
           side: BorderSide(
@@ -546,12 +561,23 @@ class _SectionCard extends StatelessWidget {
               Row(
                 key: Key('settings-content-$sectionKey'),
                 children: [
-                  Icon(icon, size: 20, color: scheme.primary),
+                  Container(
+                    padding: const EdgeInsets.all(TeigiSpacing.xs),
+                    decoration: BoxDecoration(
+                      color: accentContainer,
+                      borderRadius: TeigiRadii.medium,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: onAccentContainer,
+                    ),
+                  ),
                   const SizedBox(width: TeigiSpacing.sm),
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: scheme.primary,
+                          color: scheme.onSurface,
                           fontWeight: FontWeight.bold,
                         ),
                   ),
