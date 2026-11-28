@@ -117,10 +117,10 @@ class _ToolCard extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      color: scheme.secondaryContainer,
+                      borderRadius: TeigiRadii.medium,
                     ),
-                    child: Icon(icon, color: scheme.primary, size: 20),
+                    child: Icon(icon, color: scheme.onSecondaryContainer, size: 20),
                   ),
                   const SizedBox(width: TeigiSpacing.sm),
                   Expanded(
@@ -135,8 +135,8 @@ class _ToolCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: scheme.secondaryContainer.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(999),
+                        color: scheme.secondaryContainer,
+                        borderRadius: TeigiRadii.badge,
                       ),
                       child: Text(
                         badge!,

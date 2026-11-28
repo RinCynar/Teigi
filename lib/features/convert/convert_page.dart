@@ -532,9 +532,7 @@ class _HeroWorkbenchState extends State<_HeroWorkbench> {
 
     final isHighlighted = _isHovered || _isDragging;
     final bg = isHighlighted ? scheme.surfaceContainer : scheme.surfaceContainerLow;
-    final borderColor = isHighlighted
-        ? scheme.primary.withValues(alpha: 0.35)
-        : scheme.borderSubtle;
+    final borderColor = isHighlighted ? scheme.borderGlow : scheme.borderSubtle;
 
     return RepaintBoundary(
       child: DropTarget(
@@ -603,17 +601,17 @@ class _HeroWorkbenchContent extends StatelessWidget {
           width: isMobile ? 44 : 52,
           height: isMobile ? 44 : 52,
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
+            color: scheme.secondaryContainer,
+            borderRadius: TeigiRadii.card,
             border: Border.all(
-              color: scheme.primary.withValues(alpha: 0.25),
-              width: 1.5,
+              color: scheme.borderSubtle,
+              width: 1,
             ),
           ),
           child: Icon(
             Icons.file_upload_outlined,
             size: isMobile ? 22 : 28,
-            color: scheme.primary,
+            color: scheme.onSecondaryContainer,
           ),
         ),
         SizedBox(height: isMobile ? 10 : 12),
@@ -663,9 +661,9 @@ class _HeroWorkbenchContent extends StatelessWidget {
             vertical: 4,
           ),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: scheme.borderSubtle, width: 0.8),
+            color: scheme.secondaryContainer,
+            borderRadius: TeigiRadii.badge,
+            border: Border.all(color: scheme.borderSubtle, width: 1),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -673,7 +671,7 @@ class _HeroWorkbenchContent extends StatelessWidget {
               Icon(
                 Icons.info_outline_rounded,
                 size: 12,
-                color: scheme.onSurfaceVariant,
+                color: scheme.onSecondaryContainer,
               ),
               const SizedBox(width: 4),
               Flexible(
@@ -682,7 +680,7 @@ class _HeroWorkbenchContent extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                        color: scheme.onSecondaryContainer,
                         fontSize: 11,
                       ),
                 ),
