@@ -58,17 +58,18 @@ class TeigiTheme {
       fontFamily: fontFamily,
       fontFamilyFallback: fontFallbacks,
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      // Opaque slide transition for every route change. The incoming page is
-      // fully opaque from the first frame, so the outgoing page never shows
-      // through during a transition.
+      // Opaque Material 3 fade-forward transition for every route change. The
+      // transition is drawn over an opaque surface while it animates, so the
+      // outgoing page never shows through the fading incoming page in either
+      // the forward or the reverse/revisited direction.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: OpaqueSlidePageTransitionsBuilder(),
-          TargetPlatform.iOS: OpaqueSlidePageTransitionsBuilder(),
-          TargetPlatform.macOS: OpaqueSlidePageTransitionsBuilder(),
-          TargetPlatform.windows: OpaqueSlidePageTransitionsBuilder(),
-          TargetPlatform.linux: OpaqueSlidePageTransitionsBuilder(),
-          TargetPlatform.fuchsia: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.android: OpaqueFadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: OpaqueFadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: OpaqueFadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: OpaqueFadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: OpaqueFadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: OpaqueFadeForwardsPageTransitionsBuilder(),
         },
       ),
       appBarTheme: AppBarTheme(
