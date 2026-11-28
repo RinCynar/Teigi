@@ -84,7 +84,17 @@ class PresetsSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.bookmark_outline_rounded, color: scheme.primary),
+              Container(
+                 padding: const EdgeInsets.all(TeigiSpacing.xs),
+                 decoration: BoxDecoration(
+                   color: scheme.secondaryContainer,
+                   borderRadius: TeigiRadii.medium,
+                 ),
+                 child: Icon(
+                   Icons.bookmark_outline_rounded,
+                   color: scheme.onSecondaryContainer,
+                 ),
+               ),
               const SizedBox(width: TeigiSpacing.xs),
               Text(
                 l10n.allPresets,
