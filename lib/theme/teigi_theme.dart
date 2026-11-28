@@ -110,6 +110,7 @@ class TeigiTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        width: 420,
         backgroundColor: scheme.surfaceContainer,
         contentTextStyle: TextStyle(color: scheme.onSurface),
         shape: RoundedRectangleBorder(
