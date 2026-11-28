@@ -282,12 +282,12 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
             elevation: 0,
             pressElevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.small,
             ),
             side: BorderSide(
               color: _selectedSource == null
-                  ? scheme.primary.withValues(alpha: 0.5)
-                  : scheme.outlineVariant.withValues(alpha: 0.2),
+                  ? scheme.borderHighlight
+                  : scheme.borderSubtle,
             ),
             onSelected: (_) => _onSelectSource(null),
           ),
@@ -301,12 +301,12 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               elevation: 0,
               pressElevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: TeigiRadii.small,
               ),
               side: BorderSide(
                 color: _selectedSource == source
-                    ? scheme.primary.withValues(alpha: 0.5)
-                    : scheme.outlineVariant.withValues(alpha: 0.2),
+                    ? scheme.borderHighlight
+                    : scheme.borderSubtle,
               ),
               onSelected: (selected) {
                 _onSelectSource(selected ? source : null);
@@ -408,15 +408,14 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     final isDesktop = width >= 680;
 
     return Dialog(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: scheme.surfaceContainerHigh,
       insetPadding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 32 : 12,
         vertical: isDesktop ? 24 : 12,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: scheme.borderSubtle),
+        borderRadius: TeigiRadii.dialog,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -455,12 +454,12 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(10),
+            color: scheme.secondaryContainer,
+            borderRadius: TeigiRadii.medium,
           ),
           child: Icon(
             Icons.music_note_rounded,
-            color: scheme.primary,
+            color: scheme.onSecondaryContainer,
             size: 20,
           ),
         ),
@@ -516,9 +515,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               filled: true,
               fillColor: scheme.surfaceContainerLow,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: TeigiRadii.medium,
                 borderSide: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.2),
+                  color: scheme.borderSubtle,
                 ),
               ),
               contentPadding: const EdgeInsets.symmetric(
@@ -545,7 +544,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: TeigiRadii.medium,
             ),
           ),
         ),
@@ -628,9 +627,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     if (_errorMessage != null) {
       return Center(
         child: Card(
-          color: scheme.errorContainer.withValues(alpha: 0.3),
+          color: scheme.errorContainer,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: TeigiRadii.card,
+            side: BorderSide(color: scheme.borderSubtle, width: 1),
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -664,8 +665,10 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
       return Center(
         child: Card(
           color: scheme.surfaceContainerLow,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: TeigiRadii.card,
+            side: BorderSide(color: scheme.borderSubtle, width: 1),
           ),
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -704,9 +707,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
           child: Container(
             decoration: BoxDecoration(
               color: scheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: TeigiRadii.card,
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.15),
+                color: scheme.borderSubtle,
               ),
             ),
             child: ListView.separated(
@@ -718,21 +721,21 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                 final isSelected = _selectedCandidate?.id == candidate.id;
 
           return Card(
-            elevation: isSelected ? 1 : 0,
+            elevation: 0,
             color: isSelected
-                ? scheme.primaryContainer.withValues(alpha: 0.4)
+                ? scheme.secondaryContainer
                 : scheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: TeigiRadii.card,
               side: BorderSide(
                 color: isSelected
-                    ? scheme.primary
-                    : scheme.outlineVariant.withValues(alpha: 0.15),
-                width: isSelected ? 1.5 : 1,
+                    ? scheme.borderHighlight
+                    : scheme.borderSubtle,
+                width: 1,
               ),
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: TeigiRadii.card,
               onTap: () => _onSelectCandidate(candidate),
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -752,7 +755,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                               candidate.confidence,
                               scheme,
                             ).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: TeigiRadii.small,
                           ),
                           child: Text(
                             '${(candidate.score * 100).toInt()}% Match',
@@ -776,7 +779,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                             ),
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: TeigiRadii.small,
                             ),
                             child: Text(
                               candidate.source,
@@ -876,19 +879,24 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     required bool isEligible,
     required ColorScheme scheme,
   }) {
-    final color = isEligible ? scheme.primary : scheme.tertiary;
+    final fill = isEligible
+        ? scheme.secondaryContainer
+        : scheme.tertiaryContainer;
+    final onFill = isEligible
+        ? scheme.onSecondaryContainer
+        : scheme.onTertiaryContainer;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(4),
+        color: fill,
+        borderRadius: TeigiRadii.small,
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 9,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: onFill,
         ),
       ),
     );
@@ -919,9 +927,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     return Container(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: TeigiRadii.card,
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.15),
+          color: scheme.borderSubtle,
         ),
       ),
       child: SingleChildScrollView(
@@ -967,7 +975,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
   ) {
     return Card(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1076,7 +1088,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
 
     return Card(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1112,9 +1128,9 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
                   height: 72,
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: TeigiRadii.small,
                     border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.2),
+                      color: scheme.borderSubtle,
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -1186,7 +1202,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
 
     return Card(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1312,7 +1332,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: TeigiRadii.small,
               ),
               child: c.hasLyrics
                   ? SingleChildScrollView(
@@ -1352,7 +1372,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
 
     return Card(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1519,7 +1543,11 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
   Widget _buildTargetTrackCard(L10n l10n, ColorScheme scheme) {
     return Card(
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(color: scheme.borderSubtle, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Column(
@@ -1531,7 +1559,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
             ),
             InkWell(
               onTap: () => setState(() => _applyToAll = false),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.medium,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -1571,7 +1599,7 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
             if (widget.totalTracksCount > 1)
               InkWell(
                 onTap: () => setState(() => _applyToAll = true),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: TeigiRadii.medium,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -1606,18 +1634,25 @@ class _AudioMatchDialogState extends State<AudioMatchDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
+        color: scheme.secondaryContainer,
+        borderRadius: TeigiRadii.medium,
+        border: Border.all(color: scheme.borderSubtle),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: scheme.primary),
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: scheme.onSecondaryContainer,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n.draftNoticeBanner,
-              style: TextStyle(fontSize: 11, color: scheme.onSurface),
+              style: TextStyle(
+                fontSize: 11,
+                color: scheme.onSecondaryContainer,
+              ),
             ),
           ),
         ],
