@@ -115,7 +115,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
     final size = TeigiBreakpoints.sizeOf(width);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: ContentConstraint(
           padding: EdgeInsets.fromLTRB(
@@ -198,7 +198,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                           FilledButton.tonalIcon(
                             style: FilledButton.styleFrom(
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: TeigiRadii.medium,
                               ),
                             ),
                             onPressed: (dirtyCount > 0 && !isAnySaving)
@@ -226,7 +226,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: TeigiRadii.medium,
                               ),
                             ),
                             onPressed: _isLoading ? null : _pickAudioFiles,
@@ -299,7 +299,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         },
         child: Material(
           color: _isDragging
-              ? scheme.primary.withValues(alpha: 0.08)
+              ? scheme.secondaryContainer
               : scheme.surfaceContainerLow,
           borderRadius: TeigiRadii.card,
           elevation: 0,
@@ -311,8 +311,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
               decoration: BoxDecoration(
                 borderRadius: TeigiRadii.card,
                 border: Border.all(
-                  color: _isDragging ? scheme.primary : scheme.borderSubtle,
-                  width: 1.5,
+                  color: _isDragging ? scheme.borderHighlight : scheme.borderSubtle,
+                  width: 1,
                 ),
               ),
               child: SingleChildScrollView(
@@ -327,12 +327,12 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
+                        color: scheme.secondaryContainer,
+                        borderRadius: TeigiRadii.large,
                       ),
                       child: Icon(
                         Icons.label_rounded,
-                        color: scheme.primary,
+                        color: scheme.onSecondaryContainer,
                         size: 32,
                       ),
                     ),
@@ -364,10 +364,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHighest.withValues(
-                          alpha: 0.5,
-                        ),
-                        borderRadius: BorderRadius.circular(999),
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: TeigiRadii.badge,
                       ),
                       child: Text(
                         'MP3 · FLAC · M4A · OGG',
@@ -441,11 +439,11 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
 
                         return Material(
                           color: isSelected
-                              ? scheme.primaryContainer.withValues(alpha: 0.35)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
+                              ? scheme.secondaryContainer
+                              : null,
+                          borderRadius: TeigiRadii.medium,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: TeigiRadii.medium,
                             onTap: () => setState(() => _selectedIndex = index),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -637,7 +635,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
   Widget _buildMiniThumbnail(AudioTrackItem track, ColorScheme scheme) {
     if (track.metadata.hasCover) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: TeigiRadii.small,
         child: Image.memory(
           track.metadata.coverBytes!,
           width: 40,
@@ -656,7 +654,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       height: 40,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: TeigiRadii.small,
       ),
       child: Icon(Icons.music_note_rounded, size: 20, color: scheme.primary),
     );
@@ -669,8 +667,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       decoration: BoxDecoration(
         color: hasErr
             ? scheme.errorContainer
-            : scheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(6),
+            : scheme.secondaryContainer,
+        borderRadius: TeigiRadii.small,
       ),
       child: Text(
         hasErr ? 'ERR' : track.metadata.format.toUpperCase(),
@@ -697,8 +695,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       return Container(
         padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 3),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(6),
+          color: scheme.secondaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -709,7 +707,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
               Text(
                 l10n.statusSaving,
                 style: TextStyle(
-                  color: scheme.primary,
+                  color: scheme.onSecondaryContainer,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -725,7 +723,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 3),
         decoration: BoxDecoration(
           color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: TeigiRadii.small,
         ),
         child: Text(
           l10n.statusError,
@@ -742,8 +740,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       return Container(
         padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 3),
         decoration: BoxDecoration(
-          color: scheme.tertiaryContainer.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(6),
+          color: scheme.tertiaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -771,8 +769,8 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
       return Container(
         padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 3),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(6),
+          color: scheme.secondaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -780,13 +778,13 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
             Icon(
               Icons.check_rounded,
               size: 13,
-              color: scheme.primary,
+              color: scheme.onSecondaryContainer,
             ),
             const SizedBox(width: 2),
             Text(
               l10n.statusSaved,
               style: TextStyle(
-                color: scheme.primary,
+                color: scheme.onSecondaryContainer,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -801,7 +799,7 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: TeigiRadii.small,
         ),
         child: Text(
           l10n.statusClean,
@@ -1214,7 +1212,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
             padding: const EdgeInsets.all(TeigiSpacing.sm),
             decoration: BoxDecoration(
               color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.medium,
             ),
             child: Row(
               children: [
@@ -1244,9 +1242,9 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+              color: scheme.secondaryContainer,
+              borderRadius: TeigiRadii.medium,
+              border: Border.all(color: scheme.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1256,7 +1254,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
                     Icon(
                       Icons.auto_awesome_rounded,
                       size: 16,
-                      color: scheme.primary,
+                      color: scheme.onSecondaryContainer,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -1264,7 +1262,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: scheme.primary,
+                        color: scheme.onSecondaryContainer,
                       ),
                     ),
                     const Spacer(),
@@ -1275,7 +1273,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
                       ),
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: TeigiRadii.extraSmall,
                       ),
                       child: Text(
                         meta.matchedDraft!.sourceProvider,
@@ -1298,7 +1296,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
                 const SizedBox(height: 4),
                 Text(
                   l10n.draftNoticeBanner,
-                  style: TextStyle(fontSize: 10, color: scheme.primary),
+                  style: TextStyle(fontSize: 10, color: scheme.onSecondaryContainer),
                 ),
               ],
             ),
@@ -1356,12 +1354,12 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
                   height: 140,
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: TeigiRadii.medium,
                     border: Border.all(color: scheme.borderSubtle, width: 1),
                   ),
                   child: meta.hasCover
                       ? ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: TeigiRadii.medium,
                           child: Image.memory(
                             meta.coverBytes!,
                             width: 140,
@@ -1483,7 +1481,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: scheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: TeigiRadii.medium,
             border: Border.all(color: scheme.borderSubtle, width: 1),
           ),
           child: Wrap(
@@ -1553,15 +1551,15 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
             fillColor: scheme.surfaceContainerLowest,
             contentPadding: const EdgeInsets.all(TeigiSpacing.md),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.borderSubtle, width: 1),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.borderSubtle, width: 1),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.primary, width: 1.5),
             ),
           ),
@@ -1602,15 +1600,15 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
             fillColor: scheme.surfaceContainerLowest,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.borderSubtle),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.borderSubtle),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: TeigiRadii.field,
               borderSide: BorderSide(color: scheme.primary, width: 1.5),
             ),
           ),
@@ -1628,8 +1626,8 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(8),
+          color: scheme.secondaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1639,7 +1637,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
             Text(
               l10n.statusSaving,
               style: TextStyle(
-                color: scheme.primary,
+                color: scheme.onSecondaryContainer,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -1654,7 +1652,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1678,8 +1676,8 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: scheme.tertiaryContainer.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(8),
+          color: scheme.tertiaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1703,18 +1701,18 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(8),
+          color: scheme.secondaryContainer,
+          borderRadius: TeigiRadii.small,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_rounded, size: 14, color: scheme.primary),
+            Icon(Icons.check_circle_rounded, size: 14, color: scheme.onSecondaryContainer),
             const SizedBox(width: 4),
             Text(
               l10n.statusSaved,
               style: TextStyle(
-                color: scheme.primary,
+                color: scheme.onSecondaryContainer,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -1728,7 +1726,7 @@ class _TrackMetadataEditorState extends State<TrackMetadataEditor> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: TeigiRadii.small,
       ),
       child: Text(
         l10n.statusClean,
