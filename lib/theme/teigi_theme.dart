@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:teigi/theme/opaque_page_transition.dart';
 import 'package:teigi/theme/tokens.dart';
 
 /// Material 3 theme built from a seed. All colors come from [ColorScheme].
@@ -57,6 +58,19 @@ class TeigiTheme {
       fontFamily: fontFamily,
       fontFamilyFallback: fontFallbacks,
       visualDensity: VisualDensity.adaptivePlatformDensity,
+      // Opaque slide transition for every route change. The incoming page is
+      // fully opaque from the first frame, so the outgoing page never shows
+      // through during a transition.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.iOS: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.macOS: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.windows: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.linux: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: OpaqueSlidePageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: scheme.surface,
