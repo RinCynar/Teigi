@@ -57,12 +57,19 @@ class AboutCard extends ConsumerWidget {
             // 卡片头部
             Row(
               children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 18,
-                  color: scheme.primary,
+                Container(
+                  padding: const EdgeInsets.all(TeigiSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: TeigiRadii.medium,
+                  ),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: scheme.onSecondaryContainer,
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: TeigiSpacing.xs),
                 Text(
                   l10n.aboutTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -82,7 +89,7 @@ class AboutCard extends ConsumerWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: TeigiRadii.large,
                   ),
                   child: Icon(
                     Icons.movie_filter_rounded,
@@ -115,7 +122,7 @@ class AboutCard extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: scheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: TeigiRadii.medium,
                             ),
                             child: Text(
                               'v$version',
@@ -240,7 +247,7 @@ class _InfoRow extends StatelessWidget {
                   child: isInteractive
                       ? InkWell(
                           onTap: onTap,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: TeigiRadii.small,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
