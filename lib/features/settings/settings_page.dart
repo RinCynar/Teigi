@@ -527,13 +527,8 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // The emphasized section uses the highest surface tier to stand out;
-    // user-created content sits one tier above the default sections.
-    final fill = switch (sectionKey) {
-      'appearance' => scheme.surfaceContainerHighest,
-      'quick-formats' => scheme.surfaceContainer,
-      _ => scheme.surfaceContainerLow,
-    };
+    // All sections share one surface tier; emphasis comes from the icon chip only.
+    final fill = scheme.surfaceContainerLow;
     final emphasized = sectionKey == 'appearance';
     final accentContainer = emphasized
         ? scheme.tertiaryContainer
