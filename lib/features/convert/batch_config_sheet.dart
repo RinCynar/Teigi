@@ -77,6 +77,7 @@ class _BatchConfigSheetState extends ConsumerState<BatchConfigSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = ref.watch(l10nProvider);
+    final scheme = Theme.of(context).colorScheme;
     final n = widget.ids.length;
 
     return Column(
@@ -89,7 +90,7 @@ class _BatchConfigSheetState extends ConsumerState<BatchConfigSheet> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        const Divider(height: 1),
+        Divider(height: 1, color: scheme.borderSubtle),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(TeigiSpacing.md),
