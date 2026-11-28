@@ -132,9 +132,13 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.borderSubtle,
+          width: 1,
+        ),
       ),
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.75,
