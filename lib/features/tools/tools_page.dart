@@ -17,7 +17,7 @@ class ToolsPage extends ConsumerWidget {
     final size = TeigiBreakpoints.sizeOf(width);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: ContentConstraint(
           padding: EdgeInsets.fromLTRB(

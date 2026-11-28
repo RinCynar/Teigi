@@ -66,7 +66,7 @@ class _NcmDecryptViewState extends ConsumerState<NcmDecryptView> {
     final completedCount = _items.where((i) => i.status == NcmItemStatus.completed).length;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: ContentConstraint(
           padding: EdgeInsets.fromLTRB(
