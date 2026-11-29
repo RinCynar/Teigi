@@ -39,40 +39,58 @@ class ToolsPage extends ConsumerWidget {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    // Column count follows the actual capped content band
-                    // (not the unbounded window width), so tool cards never
-                    // stretch on wide screens (R9.1 M3 window size classes).
                     final contentWidth = constraints.maxWidth;
                     final isCompact = contentWidth < TeigiBreakpoints.compact;
-                    final crossAxisCount =
-                        isCompact ? 1 : (contentWidth < 900 ? 2 : 3);
-                    return GridView.count(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: TeigiSpacing.md,
-                      crossAxisSpacing: TeigiSpacing.md,
-                      childAspectRatio: isCompact ? 2.8 : 2.2,
-                      children: [
-                        _ToolCard(
-                          icon: Icons.lock_open_rounded,
-                          title: l10n.toolNcmTitle,
-                          description: l10n.toolNcmDesc,
-                          badge: l10n.audioTool,
-                          onTap: () => context.go('/tools/ncm'),
+
+                    final cards = <Widget>[
+                      _ToolCard(
+                        icon: Icons.lock_open_rounded,
+                        title: l10n.toolNcmTitle,
+                        description: l10n.toolNcmDesc,
+                        badge: l10n.audioTool,
+                        onTap: () => context.go('/tools/ncm'),
+                      ),
+                      _ToolCard(
+                        icon: Icons.label_rounded,
+                        title: l10n.toolAudioTagTitle,
+                        description: l10n.toolAudioTagDesc,
+                        badge: l10n.audioTool,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AudioTagEditorView(),
+                            ),
+                          );
+                        },
+                      ),
+                    ];
+
+                    if (isCompact) {
+                      // Narrow screens keep a single-column card list.
+                      return GridView.count(
+                        crossAxisCount: 1,
+                        mainAxisSpacing: TeigiSpacing.md,
+                        crossAxisSpacing: TeigiSpacing.md,
+                        childAspectRatio: 2.8,
+                        children: cards,
+                      );
+                    }
+
+                    // Medium/expanded: a compact, centered two-column grid so the
+                    // two tool entries stay modest instead of stretching across
+                    // the wide content band (R9.1 M3 window size classes).
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: TeigiSpacing.md,
+                          crossAxisSpacing: TeigiSpacing.md,
+                          childAspectRatio: 2.2,
+                          children: cards,
                         ),
-                        _ToolCard(
-                          icon: Icons.label_rounded,
-                          title: l10n.toolAudioTagTitle,
-                          description: l10n.toolAudioTagDesc,
-                          badge: l10n.audioTool,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const AudioTagEditorView(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                      ),
                     );
                   },
                 ),
