@@ -58,10 +58,10 @@ class TeigiTheme {
       fontFamily: fontFamily,
       fontFamilyFallback: fontFallbacks,
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      // Opaque Material 3 fade-forward transition for every route change. The
+      // Opaque Material 3 spring transition for every route change. The
       // transition is drawn over an opaque surface while it animates, so the
-      // outgoing page never shows through the fading incoming page in either
-      // the forward or the reverse/revisited direction.
+      // outgoing page never shows through the incoming page in either the
+      // forward or the reverse/revisited direction.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: OpaqueFadeForwardsPageTransitionsBuilder(),
