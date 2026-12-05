@@ -57,12 +57,19 @@ class AboutCard extends ConsumerWidget {
             // 卡片头部
             Row(
               children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 18,
-                  color: scheme.primary,
+                Container(
+                  padding: const EdgeInsets.all(TeigiSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: TeigiRadii.medium,
+                  ),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: scheme.onSecondaryContainer,
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: TeigiSpacing.xs),
                 Text(
                   l10n.aboutTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -82,7 +89,7 @@ class AboutCard extends ConsumerWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: TeigiRadii.large,
                   ),
                   child: Icon(
                     Icons.movie_filter_rounded,
@@ -115,7 +122,7 @@ class AboutCard extends ConsumerWidget {
                             ),
                             decoration: BoxDecoration(
                               color: scheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: TeigiRadii.medium,
                             ),
                             child: Text(
                               'v$version',
@@ -183,6 +190,15 @@ class AboutCard extends ConsumerWidget {
               value: licenseName,
               isInteractive: false,
             ),
+            const SizedBox(height: 8),
+
+            // 讨论与反馈群
+            _InfoRow(
+              label: l10n.communityGroup,
+              value: '1138431986',
+              leading: const _QqBadge(),
+              onCopy: () => _copy(context, '1138431986', l10n.groupNumberCopied),
+            ),
             const SizedBox(height: 12),
             Divider(height: 1, thickness: 1, color: scheme.borderSubtle),
             const SizedBox(height: 12),
@@ -208,6 +224,7 @@ class _InfoRow extends StatelessWidget {
   final bool isInteractive;
   final VoidCallback? onTap;
   final VoidCallback? onCopy;
+  final Widget? leading;
 
   const _InfoRow({
     required this.label,
@@ -215,6 +232,7 @@ class _InfoRow extends StatelessWidget {
     this.isInteractive = false,
     this.onTap,
     this.onCopy,
+    this.leading,
   });
 
   @override
@@ -236,11 +254,15 @@ class _InfoRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (leading != null) ...[
+                  leading!,
+                  const SizedBox(width: TeigiSpacing.xxs),
+                ],
                 Flexible(
                   child: isInteractive
                       ? InkWell(
                           onTap: onTap,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: TeigiRadii.small,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -289,6 +311,31 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// QQ 群标识徽章。作为图形容器使用全圆角药丸形状，紧邻群号显示。
+class _QqBadge extends StatelessWidget {
+  const _QqBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: TeigiRadii.badge,
+      ),
+      child: Text(
+        'QQ',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: scheme.onSecondaryContainer,
+        ),
+      ),
     );
   }
 }

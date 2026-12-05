@@ -17,7 +17,7 @@ class ToolsPage extends ConsumerWidget {
     final size = TeigiBreakpoints.sizeOf(width);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: ContentConstraint(
           padding: EdgeInsets.fromLTRB(
@@ -37,35 +37,62 @@ class ToolsPage extends ConsumerWidget {
               ),
               const SizedBox(height: TeigiSpacing.lg),
               Expanded(
-                child: GridView.count(
-                  crossAxisCount: size == TeigiWindowSize.compact
-                      ? 1
-                      : (width < 960 ? 2 : 3),
-                  mainAxisSpacing: TeigiSpacing.md,
-                  crossAxisSpacing: TeigiSpacing.md,
-                  childAspectRatio: size == TeigiWindowSize.compact ? 2.8 : 2.2,
-                  children: [
-                    _ToolCard(
-                      icon: Icons.lock_open_rounded,
-                      title: l10n.toolNcmTitle,
-                      description: l10n.toolNcmDesc,
-                      badge: l10n.audioTool,
-                      onTap: () => context.go('/tools/ncm'),
-                    ),
-                    _ToolCard(
-                      icon: Icons.label_rounded,
-                      title: l10n.toolAudioTagTitle,
-                      description: l10n.toolAudioTagDesc,
-                      badge: l10n.audioTool,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AudioTagEditorView(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final contentWidth = constraints.maxWidth;
+                    final isCompact = contentWidth < TeigiBreakpoints.compact;
+
+                    final cards = <Widget>[
+                      _ToolCard(
+                        icon: Icons.lock_open_rounded,
+                        title: l10n.toolNcmTitle,
+                        description: l10n.toolNcmDesc,
+                        badge: l10n.audioTool,
+                        onTap: () => context.go('/tools/ncm'),
+                      ),
+                      _ToolCard(
+                        icon: Icons.label_rounded,
+                        title: l10n.toolAudioTagTitle,
+                        description: l10n.toolAudioTagDesc,
+                        badge: l10n.audioTool,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AudioTagEditorView(),
+                            ),
+                          );
+                        },
+                      ),
+                    ];
+
+                    if (isCompact) {
+                      // Narrow screens keep a single-column card list.
+                      return GridView.count(
+                        crossAxisCount: 1,
+                        mainAxisSpacing: TeigiSpacing.md,
+                        crossAxisSpacing: TeigiSpacing.md,
+                        childAspectRatio: 2.8,
+                        children: cards,
+                      );
+                    }
+
+                    // Medium/expanded: a compact two-column grid at the top-left
+                    // so the two tool entries stay modest instead of stretching
+                    // across the wide content band (R9.1 M3 window size classes).
+                    return Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: TeigiSpacing.md,
+                          crossAxisSpacing: TeigiSpacing.md,
+                          childAspectRatio: 2.2,
+                          children: cards,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -117,10 +144,10 @@ class _ToolCard extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      color: scheme.secondaryContainer,
+                      borderRadius: TeigiRadii.medium,
                     ),
-                    child: Icon(icon, color: scheme.primary, size: 20),
+                    child: Icon(icon, color: scheme.onSecondaryContainer, size: 20),
                   ),
                   const SizedBox(width: TeigiSpacing.sm),
                   Expanded(
@@ -135,8 +162,8 @@ class _ToolCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: scheme.secondaryContainer.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(999),
+                        color: scheme.secondaryContainer,
+                        borderRadius: TeigiRadii.badge,
                       ),
                       child: Text(
                         badge!,

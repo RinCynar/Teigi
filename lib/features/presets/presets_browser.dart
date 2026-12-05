@@ -38,12 +38,19 @@ class PresetsBrowser extends ConsumerWidget {
         // 1. 最近使用分区 (Recent Presets)
         Row(
           children: [
-            Icon(
-              Icons.auto_awesome_rounded,
-              size: 18,
-              color: scheme.primary,
+            Container(
+              padding: const EdgeInsets.all(TeigiSpacing.xs),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: TeigiRadii.medium,
+              ),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: scheme.onSecondaryContainer,
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: TeigiSpacing.xs),
             Text(
               l10n.recentPresets,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -57,7 +64,7 @@ class PresetsBrowser extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: TeigiRadii.medium,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -124,12 +131,19 @@ class PresetsBrowser extends ConsumerWidget {
         // 2. 全部预设分区 (All Presets)
         Row(
           children: [
-            Icon(
-              Icons.bookmark_outline_rounded,
-              size: 18,
-              color: scheme.primary,
+            Container(
+              padding: const EdgeInsets.all(TeigiSpacing.xs),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: TeigiRadii.medium,
+              ),
+              child: Icon(
+                Icons.bookmark_outline_rounded,
+                size: 18,
+                color: scheme.onSecondaryContainer,
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: TeigiSpacing.xs),
             Text(
               l10n.allPresets,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:teigi/core/audio_tags/match/matched_draft_data.dart';
 
 /// Data model representing read-only audio metadata extracted from local audio files.
 class AudioMetadata {
@@ -15,6 +16,7 @@ class AudioMetadata {
   final Uint8List? coverBytes;
   final String? coverMime;
   final String? error;
+  final MatchedDraftData? matchedDraft;
 
   const AudioMetadata({
     required this.path,
@@ -30,11 +32,13 @@ class AudioMetadata {
     this.coverBytes,
     this.coverMime,
     this.error,
+    this.matchedDraft,
   });
 
   bool get hasError => error != null;
   bool get hasCover => coverBytes != null && coverBytes!.isNotEmpty;
   bool get hasLyrics => lyrics != null && lyrics!.trim().isNotEmpty;
+  bool get hasMatchedDraft => matchedDraft != null;
 
   AudioMetadata copyWith({
     String? path,
@@ -50,6 +54,10 @@ class AudioMetadata {
     Uint8List? coverBytes,
     String? coverMime,
     String? error,
+    MatchedDraftData? matchedDraft,
+    bool clearCover = false,
+    bool clearLyrics = false,
+    bool clearMatchedDraft = false,
   }) {
     return AudioMetadata(
       path: path ?? this.path,
@@ -61,10 +69,13 @@ class AudioMetadata {
       trackNumber: trackNumber ?? this.trackNumber,
       albumArtist: albumArtist ?? this.albumArtist,
       year: year ?? this.year,
-      lyrics: lyrics ?? this.lyrics,
-      coverBytes: coverBytes ?? this.coverBytes,
-      coverMime: coverMime ?? this.coverMime,
+      lyrics: clearLyrics ? null : (lyrics ?? this.lyrics),
+      coverBytes: clearCover ? null : (coverBytes ?? this.coverBytes),
+      coverMime: clearCover ? null : (coverMime ?? this.coverMime),
       error: error ?? this.error,
+      matchedDraft: clearMatchedDraft
+          ? null
+          : (matchedDraft ?? this.matchedDraft),
     );
   }
 }

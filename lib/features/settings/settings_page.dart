@@ -12,6 +12,7 @@ import 'package:teigi/providers/ffmpeg_provider.dart';
 import 'package:teigi/providers/quick_formats_provider.dart';
 import 'package:teigi/providers/settings_provider.dart';
 import 'package:teigi/theme/tokens.dart';
+import 'package:teigi/shared/widgets/morphing_loading_indicator.dart';
 
 /// 设置页：扁平化纵向卡片流，包含转换配置、外观、行为、快捷格式以及内嵌关于信息。
 class SettingsPage extends ConsumerWidget {
@@ -29,6 +30,318 @@ class SettingsPage extends ConsumerWidget {
 
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = width < 600;
+    final size = TeigiBreakpoints.sizeOf(width);
+    final isExpanded = size == TeigiWindowSize.expanded;
+
+    // All settings sections, collected so they can be reflowed into a
+    // multi-column band on expanded windows (R9.1 M3 window size classes).
+    final sections = <Widget>[
+      if (ffmpegEngine.capabilities.supportsCustomExecutablePath)
+        _SectionCard(
+          isMobile: isMobile,
+  
+          sectionKey: 'ffmpeg',
+          title: 'FFmpeg',
+          icon: Icons.movie_filter_outlined,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.ffmpegPathTitle),
+              subtitle: Text(
+                _ffmpegPathSubtitle(settings, ffmpegStatus, l10n),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.folder_open),
+                    tooltip: l10n.browse,
+                    onPressed: () => _pickFfmpegPath(ref),
+                  ),
+                  if (settings.ffmpegPath.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: l10n.resetPathDetect,
+                      onPressed: () => _clearFfmpegPath(ref),
+                    ),
+                ],
+              ),
+            ),
+            _StatusRow(ffmpegStatus: ffmpegStatus),
+          ],
+        ),
+      _SectionCard(
+        isMobile: isMobile,
+
+        sectionKey: 'conversion',
+        title: l10n.conversionSettings,
+        icon: Icons.tune,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.outputDirectory),
+            subtitle: Text(
+              settings.outputDirectory.isEmpty
+                  ? (isAndroid
+                      ? 'Download/Teigi (${l10n.followSystem})'
+                      : l10n.sameAsSource)
+                  : settings.outputDirectory,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.folder_open),
+                  tooltip: l10n.browse,
+                  onPressed: () => _pickOutputDirectory(ref),
+                ),
+                if (settings.outputDirectory.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: l10n.reset,
+                    onPressed: () => ref
+                        .read(settingsProvider.notifier)
+                        .setOutputDirectory(''),
+                  ),
+              ],
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.concurrency),
+            subtitle: Text(l10n.concurrencyDesc(settings.concurrency)),
+            trailing: DropdownButton<int>(
+              value: settings.concurrency,
+              items: [
+                for (var i = 1; i <= 8; i++)
+                  DropdownMenuItem(value: i, child: Text('$i')),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  ref.read(settingsProvider.notifier).setConcurrency(v);
+                }
+              },
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.hardwareAccel),
+            subtitle: Text(l10n.hardwareAccelHint),
+            value: settings.hardwareAccel,
+            onChanged: (v) =>
+                ref.read(settingsProvider.notifier).setHardwareAccel(v),
+          ),
+        ],
+      ),
+      _SectionCard(
+        isMobile: isMobile,
+
+        sectionKey: 'appearance',
+        title: l10n.appearance,
+        icon: Icons.palette_outlined,
+        children: [
+          if (!isAndroid)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.languageLabel),
+              trailing: DropdownButton<String>(
+                value: L10n.supported.contains(settings.language)
+                    ? settings.language
+                    : 'system',
+                items: [
+                  DropdownMenuItem(
+                    value: 'system',
+                    child: Text(l10n.followSystem),
+                  ),
+                  const DropdownMenuItem(value: 'zh', child: Text('简体中文')),
+                  const DropdownMenuItem(value: 'ja', child: Text('日本語')),
+                  const DropdownMenuItem(value: 'en', child: Text('English')),
+                ],
+                onChanged: (v) {
+                  if (v != null) {
+                    ref.read(settingsProvider.notifier).setLanguage(v);
+                  }
+                },
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Builder(
+              builder: (context) {
+                final cw = MediaQuery.sizeOf(context).width;
+                final isCompact = cw < 480;
+                final isVeryCompact = cw < 340;
+                final button = SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: WidgetStateProperty.all(EdgeInsets.symmetric(horizontal: isVeryCompact ? 2 : 8)),
+                    textStyle: WidgetStateProperty.all(TextStyle(fontSize: isVeryCompact ? 12 : 13)),
+                  ),
+                  segments: [
+                    ButtonSegment(
+                      value: 'system',
+                      icon: isVeryCompact
+                          ? null
+                          : const Icon(Icons.brightness_auto, size: 16),
+                      label: Text(l10n.followSystem),
+                    ),
+                    ButtonSegment(
+                      value: 'light',
+                      icon: isVeryCompact
+                          ? null
+                          : const Icon(Icons.light_mode_outlined, size: 16),
+                      label: Text(l10n.lightMode),
+                    ),
+                    ButtonSegment(
+                      value: 'dark',
+                      icon: isVeryCompact
+                          ? null
+                          : const Icon(Icons.dark_mode_outlined, size: 16),
+                      label: Text(l10n.darkMode),
+                    ),
+                  ],
+                  selected: {settings.themeMode},
+                  onSelectionChanged: (s) => ref
+                      .read(settingsProvider.notifier)
+                      .setThemeMode(s.first),
+                );
+
+                if (isCompact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.themeMode,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: button,
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        l10n.themeMode,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    button,
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      _SectionCard(
+        isMobile: isMobile,
+
+        sectionKey: 'behaviors',
+        title: l10n.behaviors,
+        icon: Icons.playlist_add_check_circle_outlined,
+        children: [
+          if (!isMobile)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.openOutputAfterDone),
+              value: settings.openOutputAfterDone,
+              onChanged: (v) => ref
+                  .read(settingsProvider.notifier)
+                  .setOpenOutputAfterDone(v),
+            ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.conflictPolicy),
+            trailing: DropdownButton<OverwritePolicy>(
+              value: settings.overwritePolicy,
+              items: [
+                DropdownMenuItem(
+                  value: OverwritePolicy.keepBoth,
+                  child: Text(l10n.keepBoth),
+                ),
+                DropdownMenuItem(
+                  value: OverwritePolicy.overwrite,
+                  child: Text(l10n.overwrite),
+                ),
+                DropdownMenuItem(
+                  value: OverwritePolicy.skip,
+                  child: Text(l10n.skip),
+                ),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .update(settings.copyWith(overwritePolicy: v));
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+      _SectionCard(
+        isMobile: isMobile,
+
+        sectionKey: 'quick-formats',
+        title: l10n.quickFormats,
+        icon: Icons.star_outline,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l10n.quickFormatsHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+          if (quickFormats.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(l10n.noFormatYet),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final f in quickFormats)
+                  InputChip(
+                    label: Text(f.extension.toUpperCase()),
+                    onDeleted: () => ref
+                        .read(quickFormatsProvider.notifier)
+                        .remove(f.extension),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    ];
+
+    // Split the section flow into two independent vertical columns for the
+    // expanded window size class. Each column keeps the original order and
+    // grows to its own natural height.
+    final int columnSplit = sections.length ~/ 2;
+    final List<Widget> leftSections = sections.sublist(0, columnSplit);
+    final List<Widget> rightSections = sections.sublist(columnSplit);
 
     return Scaffold(
       appBar: AppBar(
@@ -38,7 +351,9 @@ class SettingsPage extends ConsumerWidget {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: BoxConstraints(
+            maxWidth: isExpanded ? TeigiBreakpoints.maxContent : 760,
+          ),
           child: SingleChildScrollView(
             key: const Key('settings-body'),
             padding: EdgeInsets.symmetric(
@@ -48,298 +363,27 @@ class SettingsPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (ffmpegEngine.capabilities.supportsCustomExecutablePath)
-                  _SectionCard(
-                    isMobile: isMobile,
-                    sectionKey: 'ffmpeg',
-                    title: 'FFmpeg',
-                    icon: Icons.movie_filter_outlined,
+                if (isExpanded)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.ffmpegPathTitle),
-                        subtitle: Text(
-                          _ffmpegPathSubtitle(settings, ffmpegStatus, l10n),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.folder_open),
-                              tooltip: l10n.browse,
-                              onPressed: () => _pickFfmpegPath(ref),
-                            ),
-                            if (settings.ffmpegPath.isNotEmpty)
-                              IconButton(
-                                icon: const Icon(Icons.clear),
-                                tooltip: l10n.resetPathDetect,
-                                onPressed: () => _clearFfmpegPath(ref),
-                              ),
-                          ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: leftSections,
                         ),
                       ),
-                      _StatusRow(ffmpegStatus: ffmpegStatus),
+                      const SizedBox(width: TeigiSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: rightSections,
+                        ),
+                      ),
                     ],
-                  ),
-                _SectionCard(
-                  isMobile: isMobile,
-                  sectionKey: 'conversion',
-                  title: l10n.conversionSettings,
-                  icon: Icons.tune,
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.outputDirectory),
-                      subtitle: Text(
-                        settings.outputDirectory.isEmpty
-                            ? (isAndroid
-                                ? 'Download/Teigi (${l10n.followSystem})'
-                                : l10n.sameAsSource)
-                            : settings.outputDirectory,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.folder_open),
-                            tooltip: l10n.browse,
-                            onPressed: () => _pickOutputDirectory(ref),
-                          ),
-                          if (settings.outputDirectory.isNotEmpty)
-                            IconButton(
-                              icon: const Icon(Icons.clear),
-                              tooltip: l10n.reset,
-                              onPressed: () => ref
-                                  .read(settingsProvider.notifier)
-                                  .setOutputDirectory(''),
-                            ),
-                        ],
-                      ),
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.concurrency),
-                      subtitle: Text(l10n.concurrencyDesc(settings.concurrency)),
-                      trailing: DropdownButton<int>(
-                        value: settings.concurrency,
-                        items: [
-                          for (var i = 1; i <= 8; i++)
-                            DropdownMenuItem(value: i, child: Text('$i')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            ref.read(settingsProvider.notifier).setConcurrency(v);
-                          }
-                        },
-                      ),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.hardwareAccel),
-                      subtitle: Text(l10n.hardwareAccelHint),
-                      value: settings.hardwareAccel,
-                      onChanged: (v) =>
-                          ref.read(settingsProvider.notifier).setHardwareAccel(v),
-                    ),
-                  ],
-                ),
-                _SectionCard(
-                  isMobile: isMobile,
-                  sectionKey: 'appearance',
-                  title: l10n.appearance,
-                  icon: Icons.palette_outlined,
-                  children: [
-                    if (!isAndroid)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.languageLabel),
-                        trailing: DropdownButton<String>(
-                          value: L10n.supported.contains(settings.language)
-                              ? settings.language
-                              : 'system',
-                          items: [
-                            DropdownMenuItem(
-                              value: 'system',
-                              child: Text(l10n.followSystem),
-                            ),
-                            const DropdownMenuItem(value: 'zh', child: Text('简体中文')),
-                            const DropdownMenuItem(value: 'ja', child: Text('日本語')),
-                            const DropdownMenuItem(value: 'en', child: Text('English')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) {
-                              ref.read(settingsProvider.notifier).setLanguage(v);
-                            }
-                          },
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isCompact = constraints.maxWidth < 480;
-                          final isVeryCompact = constraints.maxWidth < 340;
-                          final button = SegmentedButton<String>(
-                            showSelectedIcon: false,
-                            style: ButtonStyle(
-                              visualDensity: VisualDensity.compact,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: WidgetStateProperty.all(EdgeInsets.symmetric(horizontal: isVeryCompact ? 2 : 8)),
-                              textStyle: WidgetStateProperty.all(TextStyle(fontSize: isVeryCompact ? 12 : 13)),
-                            ),
-                            segments: [
-                              ButtonSegment(
-                                value: 'system',
-                                icon: isVeryCompact
-                                    ? null
-                                    : const Icon(Icons.brightness_auto, size: 16),
-                                label: Text(l10n.followSystem),
-                              ),
-                              ButtonSegment(
-                                value: 'light',
-                                icon: isVeryCompact
-                                    ? null
-                                    : const Icon(Icons.light_mode_outlined, size: 16),
-                                label: Text(l10n.lightMode),
-                              ),
-                              ButtonSegment(
-                                value: 'dark',
-                                icon: isVeryCompact
-                                    ? null
-                                    : const Icon(Icons.dark_mode_outlined, size: 16),
-                                label: Text(l10n.darkMode),
-                              ),
-                            ],
-                            selected: {settings.themeMode},
-                            onSelectionChanged: (s) => ref
-                                .read(settingsProvider.notifier)
-                                .setThemeMode(s.first),
-                          );
-
-                          if (isCompact) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.themeMode,
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 10),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: button,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  l10n.themeMode,
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              button,
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                _SectionCard(
-                  isMobile: isMobile,
-                  sectionKey: 'behaviors',
-                  title: l10n.behaviors,
-                  icon: Icons.playlist_add_check_circle_outlined,
-                  children: [
-                    if (!isMobile)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.openOutputAfterDone),
-                        value: settings.openOutputAfterDone,
-                        onChanged: (v) => ref
-                            .read(settingsProvider.notifier)
-                            .setOpenOutputAfterDone(v),
-                      ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.conflictPolicy),
-                      trailing: DropdownButton<OverwritePolicy>(
-                        value: settings.overwritePolicy,
-                        items: [
-                          DropdownMenuItem(
-                            value: OverwritePolicy.keepBoth,
-                            child: Text(l10n.keepBoth),
-                          ),
-                          DropdownMenuItem(
-                            value: OverwritePolicy.overwrite,
-                            child: Text(l10n.overwrite),
-                          ),
-                          DropdownMenuItem(
-                            value: OverwritePolicy.skip,
-                            child: Text(l10n.skip),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            ref
-                                .read(settingsProvider.notifier)
-                                .update(settings.copyWith(overwritePolicy: v));
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                _SectionCard(
-                  isMobile: isMobile,
-                  sectionKey: 'quick-formats',
-                  title: l10n.quickFormats,
-                  icon: Icons.star_outline,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        l10n.quickFormatsHint,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                      ),
-                    ),
-                    if (quickFormats.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(l10n.noFormatYet),
-                      )
-                    else
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final f in quickFormats)
-                            InputChip(
-                              label: Text(f.extension.toUpperCase()),
-                              onDeleted: () => ref
-                                  .read(quickFormatsProvider.notifier)
-                                  .remove(f.extension),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
+                  )
+                else
+                  ...sections,
                 const Padding(
                   padding: EdgeInsets.only(bottom: 20),
                   child: AboutCard(key: Key('settings-about-card')),
@@ -418,7 +462,7 @@ class _StatusRow extends ConsumerWidget {
     return ffmpegStatus.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(8),
-        child: LinearProgressIndicator(),
+        child: MorphingLoadingIndicator(),
       ),
       error: (e, _) => _statusChip(
         scheme.errorContainer,
@@ -491,7 +535,7 @@ class _StatusRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: TeigiRadii.medium,
       ),
       child: Row(
         children: [
@@ -526,46 +570,72 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: TeigiRadii.card,
-          side: BorderSide(
-            color: scheme.borderSubtle,
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 14 : TeigiSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                key: Key('settings-content-$sectionKey'),
-                children: [
-                  Icon(icon, size: 20, color: scheme.primary),
-                  const SizedBox(width: TeigiSpacing.sm),
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ],
-              ),
-              Divider(
-                color: scheme.borderSubtle,
-                height: 24,
-                thickness: 1,
-              ),
-              ...children,
-            ],
-          ),
+    // All sections share one surface tier; emphasis comes from the icon chip only.
+    final fill = scheme.surfaceContainerLow;
+    final emphasized = sectionKey == 'appearance';
+    final accentContainer = emphasized
+        ? scheme.tertiaryContainer
+        : scheme.secondaryContainer;
+    final onAccentContainer = emphasized
+        ? scheme.onTertiaryContainer
+        : scheme.onSecondaryContainer;
+
+    final card = Material(
+      color: fill,
+      shape: RoundedRectangleBorder(
+        borderRadius: TeigiRadii.card,
+        side: BorderSide(
+          color: scheme.borderSubtle,
+          width: 1,
         ),
       ),
+      child: Padding(
+        padding: EdgeInsets.all(isMobile ? 14 : TeigiSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Row(
+              key: Key('settings-content-$sectionKey'),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(TeigiSpacing.xs),
+                  decoration: BoxDecoration(
+                    color: accentContainer,
+                    borderRadius: TeigiRadii.medium,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 18,
+                    color: onAccentContainer,
+                  ),
+                ),
+                const SizedBox(width: TeigiSpacing.sm),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ],
+            ),
+            Divider(
+              color: scheme.borderSubtle,
+              height: 24,
+              thickness: 1,
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    );
+
+    // Every card keeps the same bottom-padding rhythm so the flow is uniform
+    // in both the single-column and the two-column expanded layouts.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: card,
     );
   }
 }

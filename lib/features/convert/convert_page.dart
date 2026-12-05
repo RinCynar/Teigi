@@ -1,3 +1,4 @@
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +17,7 @@ import 'package:teigi/providers/selection_provider.dart';
 import 'package:teigi/shared/widgets/ffmpeg_status_banner.dart';
 import 'package:teigi/theme/tokens.dart';
 
-/// 转换工作台页面：桌面端左右分栏同屏呈现，移动端队列主体配合悬浮操作三键组。
+/// 转换工作台页面：桌面端顶部全宽添加区 + 下方左右双栏，移动端队列主体 + 底部工具栏。
 class ConvertPage extends ConsumerStatefulWidget {
   const ConvertPage({super.key});
 
@@ -76,33 +77,25 @@ class ConvertPage extends ConsumerStatefulWidget {
 
 class _ConvertPageState extends ConsumerState<ConvertPage> {
   final ScrollController _leftScrollController = ScrollController();
-  bool _showLeftAddFab = false;
 
   @override
   void initState() {
     super.initState();
-    _leftScrollController.addListener(_onLeftScroll);
   }
 
   @override
   void dispose() {
-    _leftScrollController.removeListener(_onLeftScroll);
     _leftScrollController.dispose();
     super.dispose();
-  }
-
-  void _onLeftScroll() {
-    if (!_leftScrollController.hasClients) return;
-    // 当左栏向下滚动使顶部的 Add Files 卡片移出视口时，浮现快捷添加按钮
-    final show = _leftScrollController.offset > 180;
-    if (show != _showLeftAddFab) {
-      setState(() => _showLeftAddFab = show);
-    }
   }
 
   Future<void> _addFromPicker() async {
     final files = await ConvertPage._import.pickFiles();
     if (!mounted) return;
+    ConvertPage.addFiles(ref, files);
+  }
+
+  void _onDropFiles(List<MediaFile> files) {
     ConvertPage.addFiles(ref, files);
   }
 
@@ -139,9 +132,13 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.borderSubtle,
+          width: 1,
+        ),
       ),
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.75,
@@ -247,9 +244,10 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
                     onStart: () => ConvertPage.startConversion(context, ref),
                   )
                 : _DesktopConvertLayout(
+                    size: size,
                     leftScrollController: _leftScrollController,
-                    showLeftAddFab: _showLeftAddFab,
                     onAddFiles: _addFromPicker,
+                    onDropFiles: _onDropFiles,
                     onSelectPreset: _onSelectPreset,
                     onStart: () => ConvertPage.startConversion(context, ref),
                   ),
@@ -260,18 +258,20 @@ class _ConvertPageState extends ConsumerState<ConvertPage> {
   }
 }
 
-/// 桌面端宽屏双栏布局：左右比例约为 10:23 (约 1:2.3)
+/// 桌面端宽屏布局：顶部全宽添加/拖放区，下方左右两栏（预设格式 | 任务队列）。
 class _DesktopConvertLayout extends StatelessWidget {
+  final TeigiWindowSize size;
   final ScrollController leftScrollController;
-  final bool showLeftAddFab;
   final VoidCallback onAddFiles;
+  final ValueChanged<List<MediaFile>> onDropFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
   final VoidCallback onStart;
 
   const _DesktopConvertLayout({
+    required this.size,
     required this.leftScrollController,
-    required this.showLeftAddFab,
     required this.onAddFiles,
+    required this.onDropFiles,
     required this.onSelectPreset,
     required this.onStart,
   });
@@ -279,33 +279,53 @@ class _DesktopConvertLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 预设栏需要足够宽度以让 TeigiPresetsGrid 展开多列并铺满空间（R9.1）。
+    final isExpanded = size == TeigiWindowSize.expanded;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. 左侧面板：内部独立滚动，排布 Add Files、Recent 与 All Presets
-        Expanded(
-          flex: 1,
-          child: _DesktopLeftPanel(
-            scrollController: leftScrollController,
-            showAddFab: showLeftAddFab,
+        // 1. 顶部全宽添加/拖放区，承载主操作（添加文件 + 开始转换）
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            TeigiSpacing.md,
+            TeigiSpacing.md,
+            TeigiSpacing.md,
+            0,
+          ),
+          child: _DesktopAddZone(
             onAddFiles: onAddFiles,
-            onSelectPreset: onSelectPreset,
+            onDropFiles: onDropFiles,
+            onStart: onStart,
           ),
         ),
+        const SizedBox(height: TeigiSpacing.md),
 
-        // 分割线
-        VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: scheme.borderSubtle,
-        ),
-
-        // 2. 右侧面板：常驻展示 Queue（任务队列）并在右下角常驻 Start 主按钮
+        // 2. 下方左右两栏工作区：左 = 预设格式，右 = 任务队列
         Expanded(
-          flex: 2,
-          child: _DesktopRightPanel(
-            onStart: onStart,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: isExpanded ? 11 : 5,
+                child: _DesktopLeftPanel(
+                  scrollController: leftScrollController,
+                  onSelectPreset: onSelectPreset,
+                ),
+              ),
+
+              // 分割线
+              VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: scheme.borderSubtle,
+              ),
+
+              Expanded(
+                flex: isExpanded ? 10 : 5,
+                child: _DesktopRightPanel(),
+              ),
+            ],
           ),
         ),
       ],
@@ -315,62 +335,35 @@ class _DesktopConvertLayout extends StatelessWidget {
 
 class _DesktopLeftPanel extends ConsumerWidget {
   final ScrollController scrollController;
-  final bool showAddFab;
-  final VoidCallback onAddFiles;
   final ValueChanged<FormatPreset> onSelectPreset;
 
   const _DesktopLeftPanel({
     required this.scrollController,
-    required this.showAddFab,
-    required this.onAddFiles,
     required this.onSelectPreset,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = ref.watch(l10nProvider);
-
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(
-            TeigiSpacing.md,
-            TeigiSpacing.md,
-            TeigiSpacing.sm,
-            TeigiSpacing.xxl + 32,
-          ),
-          children: [
-            const FfmpegStatusBanner(),
-            _HeroWorkbench(
-              isMobile: false,
-              l10n: l10n,
-              onAddFiles: onAddFiles,
+        Expanded(
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(
+              TeigiSpacing.md,
+              TeigiSpacing.md,
+              TeigiSpacing.sm,
+              TeigiSpacing.lg,
             ),
-            const SizedBox(height: TeigiSpacing.xl),
-            PresetsBrowser(
-              scrollable: false,
-              onSelectPreset: onSelectPreset,
-            ),
-          ],
-        ),
-        Positioned(
-          bottom: 20,
-          right: 20,
-          child: AnimatedScale(
-            scale: showAddFab ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutBack,
-            child: AnimatedOpacity(
-              opacity: showAddFab ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 150),
-              child: FloatingActionButton.small(
-                heroTag: 'left_add_files_fab',
-                tooltip: l10n.addFiles,
-                onPressed: onAddFiles,
-                child: const Icon(Icons.add_rounded),
+            children: [
+              const FfmpegStatusBanner(),
+              const SizedBox(height: TeigiSpacing.lg),
+              PresetsBrowser(
+                scrollable: false,
+                onSelectPreset: onSelectPreset,
               ),
-            ),
+            ],
           ),
         ),
       ],
@@ -379,57 +372,26 @@ class _DesktopLeftPanel extends ConsumerWidget {
 }
 
 class _DesktopRightPanel extends ConsumerWidget {
-  final VoidCallback onStart;
-
-  const _DesktopRightPanel({
-    required this.onStart,
-  });
+  const _DesktopRightPanel();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = ref.watch(l10nProvider);
-    final tasks = ref.watch(queueProvider);
-    final running = ref.watch(conversionRunningProvider);
-    final hasQueuedTasks = tasks.any((t) => t.status == TaskStatus.queued);
-
-    return Stack(
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(
-            TeigiSpacing.md,
-            TeigiSpacing.lg,
-            TeigiSpacing.lg,
-            TeigiSpacing.lg,
-          ),
-          child: QueuePanel(
-            embedded: true,
-            bottomPadding: 88,
-          ),
-        ),
-        Positioned(
-          bottom: 24,
-          right: 24,
-          child: FloatingActionButton.extended(
-            heroTag: 'desktop_start_conversion_fab',
-            elevation: 3,
-            onPressed: running
-                ? null
-                : (hasQueuedTasks ? onStart : null),
-            icon: Icon(
-              running ? Icons.hourglass_top_rounded : Icons.play_arrow_rounded,
-            ),
-            label: Text(
-              running ? l10n.converting : l10n.startConversion,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      ],
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(
+        TeigiSpacing.md,
+        TeigiSpacing.lg,
+        TeigiSpacing.lg,
+        TeigiSpacing.lg,
+      ),
+      child: QueuePanel(
+        embedded: true,
+        bottomPadding: 16,
+      ),
     );
   }
 }
 
-/// 移动端竖屏布局：主体区域直接展示 Queue，并在右下角放置横向排列的三按钮动作组
+/// 移动端竖屏布局：主体区域直接展示 Queue，底部以常规工具栏承载动作（非悬浮、不与内容重叠）。
 class _MobileConvertLayout extends ConsumerWidget {
   final VoidCallback onAddFiles;
   final VoidCallback onOpenHistory;
@@ -444,51 +406,59 @@ class _MobileConvertLayout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(l10nProvider);
+    final scheme = Theme.of(context).colorScheme;
     final tasks = ref.watch(queueProvider);
     final running = ref.watch(conversionRunningProvider);
     final hasQueuedTasks = tasks.any((t) => t.status == TaskStatus.queued);
 
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            TeigiSpacing.md,
-            TeigiSpacing.md,
-            TeigiSpacing.md,
-            0,
-          ),
-          child: QueuePanel(
-            embedded: true,
-            onAddFiles: onAddFiles,
-            bottomPadding: 88,
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              TeigiSpacing.md,
+              TeigiSpacing.md,
+              TeigiSpacing.md,
+              0,
+            ),
+            child: QueuePanel(
+              embedded: true,
+              bottomPadding: 16,
+            ),
           ),
         ),
-        Positioned(
-          bottom: 16,
-          right: 16,
+        Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+        // 底部常规工具栏：History / Add Files / Start，处于正常文档流，不与内容重叠。
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TeigiSpacing.md,
+            vertical: TeigiSpacing.sm,
+          ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              // 1. History (Recent) - Secondary
               IconButton.filledTonal(
                 tooltip: l10n.recentPresets,
                 icon: const Icon(Icons.history_rounded),
                 onPressed: onOpenHistory,
               ),
-              const SizedBox(width: 8),
-              // 2. Add Files - Secondary
-              IconButton.filledTonal(
-                tooltip: l10n.addFiles,
-                icon: const Icon(Icons.add_rounded),
+              const Spacer(),
+              FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: TeigiRadii.medium,
+                  ),
+                ),
                 onPressed: onAddFiles,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.addFiles),
               ),
-              const SizedBox(width: 8),
-              // 3. Start Conversion - Primary
+              const SizedBox(width: TeigiSpacing.sm),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  shape: const StadiumBorder(),
-                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: TeigiRadii.medium,
+                  ),
                 ),
                 onPressed: running
                     ? null
@@ -497,7 +467,7 @@ class _MobileConvertLayout extends ConsumerWidget {
                   running
                       ? Icons.hourglass_top_rounded
                       : Icons.play_arrow_rounded,
-                  size: 20,
+                  size: 18,
                 ),
                 label: Text(
                   running ? l10n.converting : l10n.startConversion,
@@ -512,178 +482,156 @@ class _MobileConvertLayout extends ConsumerWidget {
   }
 }
 
-class _HeroWorkbench extends StatefulWidget {
-  final bool isMobile;
-  final L10n l10n;
+/// 桌面端顶部全宽添加/拖放区：承载主操作（添加文件 + 开始转换）。
+///
+/// 复用原 `_HeroWorkbench` 的拖放/悬停逻辑，但改为水平铺开的全宽工作区，
+/// 位于工作区上方，提供桌面端自然的主操作位置。
+class _DesktopAddZone extends ConsumerStatefulWidget {
   final VoidCallback onAddFiles;
+  final ValueChanged<List<MediaFile>> onDropFiles;
+  final VoidCallback onStart;
 
-  const _HeroWorkbench({
-    required this.isMobile,
-    required this.l10n,
+  const _DesktopAddZone({
     required this.onAddFiles,
+    required this.onDropFiles,
+    required this.onStart,
   });
 
   @override
-  State<_HeroWorkbench> createState() => _HeroWorkbenchState();
+  ConsumerState<_DesktopAddZone> createState() => _DesktopAddZoneState();
 }
 
-class _HeroWorkbenchState extends State<_HeroWorkbench> {
+class _DesktopAddZoneState extends ConsumerState<_DesktopAddZone> {
   bool _isHovered = false;
+  bool _isDragging = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = ref.watch(l10nProvider);
+    final tasks = ref.watch(queueProvider);
+    final running = ref.watch(conversionRunningProvider);
+    final hasQueuedTasks = tasks.any((t) => t.status == TaskStatus.queued);
 
-    final bg = _isHovered ? scheme.surfaceContainer : scheme.surfaceContainerLow;
-    final borderColor = _isHovered
-        ? scheme.primary.withValues(alpha: 0.35)
-        : scheme.borderSubtle;
+    final isHighlighted = _isHovered || _isDragging;
+    final bg = isHighlighted ? scheme.surfaceContainer : scheme.surfaceContainerLow;
+    final borderColor = isHighlighted ? scheme.borderGlow : scheme.borderSubtle;
 
     return RepaintBoundary(
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: widget.onAddFiles,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOutCubic,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: borderColor,
-                width: 1.5,
+      child: DropTarget(
+        onDragEntered: (_) => setState(() => _isDragging = true),
+        onDragExited: (_) => setState(() => _isDragging = false),
+        onDragDone: (details) async {
+          setState(() => _isDragging = false);
+          final files = await ConvertPage._import.fromDropped(details.files);
+          if (!context.mounted || files.isEmpty) return;
+          widget.onDropFiles(files);
+        },
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: widget.onAddFiles,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: TeigiRadii.cardLarge,
+                border: Border.all(
+                  color: borderColor,
+                  width: 1.5,
+                ),
               ),
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isMobile ? 14 : 16,
-              vertical: widget.isMobile ? 20 : 24,
-            ),
-            child: _HeroWorkbenchContent(
-              isMobile: widget.isMobile,
-              l10n: widget.l10n,
-              onAddFiles: widget.onAddFiles,
+              padding: const EdgeInsets.symmetric(
+                horizontal: TeigiSpacing.xl,
+                vertical: TeigiSpacing.lg,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: TeigiRadii.card,
+                      border: Border.all(
+                        color: scheme.borderSubtle,
+                        width: 1,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.file_upload_outlined,
+                      size: 28,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: TeigiSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.convertSubtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.dropToStart,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: TeigiSpacing.lg),
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: TeigiRadii.medium,
+                      ),
+                    ),
+                    onPressed: widget.onAddFiles,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(l10n.addFiles),
+                  ),
+                  const SizedBox(width: TeigiSpacing.sm),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: TeigiRadii.medium,
+                      ),
+                    ),
+                    onPressed: running
+                        ? null
+                        : (hasQueuedTasks ? widget.onStart : null),
+                    icon: Icon(
+                      running
+                          ? Icons.hourglass_top_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 18,
+                    ),
+                    label: Text(
+                      running ? l10n.converting : l10n.startConversion,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _HeroWorkbenchContent extends StatelessWidget {
-  final bool isMobile;
-  final L10n l10n;
-  final VoidCallback onAddFiles;
-
-  const _HeroWorkbenchContent({
-    required this.isMobile,
-    required this.l10n,
-    required this.onAddFiles,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: isMobile ? 44 : 52,
-          height: isMobile ? 44 : 52,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: scheme.primary.withValues(alpha: 0.25),
-              width: 1.5,
-            ),
-          ),
-          child: Icon(
-            Icons.file_upload_outlined,
-            size: isMobile ? 22 : 28,
-            color: scheme.primary,
-          ),
-        ),
-        SizedBox(height: isMobile ? 10 : 12),
-        Text(
-          l10n.convertSubtitle,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: isMobile ? 15 : 17,
-              ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          isMobile ? l10n.selectToStart : l10n.dropToStart,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-        ),
-        SizedBox(height: isMobile ? 12 : 14),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 18 : 22,
-              vertical: isMobile ? 8 : 10,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          onPressed: onAddFiles,
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(
-            l10n.addFiles,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 4,
-          ),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: scheme.borderSubtle, width: 0.8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: 12,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  isMobile ? l10n.mobileImportHint : l10n.dropHint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

@@ -68,44 +68,61 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('桌面宽屏双栏与浮动按钮测试', () {
-    testWidgets('宽屏模式下左右双栏并存且右下角具备 Start 主按钮', (tester) async {
+  group('桌面宽屏顶部工作区与双栏测试', () {
+    testWidgets('宽屏模式下左右双栏并存且顶部工作区具备 Start 主按钮', (tester) async {
       await pumpApp(tester, size: const Size(1280, 800));
 
       // 左侧预设面板与右侧队列面板同屏并存
       expect(find.byType(PresetsBrowser), findsOneWidget);
       expect(find.byType(QueuePanel), findsOneWidget);
 
-      // 右下角常驻 Start 主操作按钮
+      // 顶部全宽工作区承载唯一 Start 主操作按钮
       expect(find.text('开始转换'), findsOneWidget);
 
       // 右侧队列空状态纯粹克制：仅显示空闲图标与说明文案，绝无重复的添加文件按钮
       expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
       expect(find.text('任务会在开始转换后出现在这里'), findsOneWidget);
-      // 整个页面仅有左侧顶部卡片的一个主添加文件按钮
+      // 整个页面仅有顶部工作区的一个主添加文件按钮
       expect(find.widgetWithText(FilledButton, '添加文件'), findsOneWidget);
     });
 
-    testWidgets('页面级文件拖拽支持：窗口具备全局 DropTarget 覆盖', (tester) async {
+    testWidgets('文件拖拽受限于工作台卡片：无全局窗口 DropTarget，仅工作台具备接收能力', (tester) async {
       await pumpApp(tester, size: const Size(1280, 800));
 
-      // 验证外层存在接收拖放的 DropTarget
+      // 验证外层无全局全屏 DropTarget，DropTarget 仅存在于工作台卡片中
       expect(find.byType(DropTarget), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(QueuePanel),
+          matching: find.byType(DropTarget),
+        ),
+        findsNothing,
+      );
     });
 
-    testWidgets('左侧面板向下滚动时平滑浮现 + 添加悬浮按钮', (tester) async {
+    testWidgets('顶部全宽添加文件区位于工作区上方且固定不随滚动移动', (tester) async {
       await pumpApp(tester, size: const Size(1280, 800));
 
-      // 顶部可见时，悬浮添加按钮 scale 为 0
-      final initialFabFinder = find.byTooltip('添加文件');
-      expect(initialFabFinder, findsWidgets);
+      // 1. 验证顶部全宽添加文件主按钮存在且位于页面上部
+      final addBtnFinder = find.widgetWithText(FilledButton, '添加文件');
+      expect(addBtnFinder, findsOneWidget);
+      final Rect initialRect = tester.getRect(addBtnFinder);
+      // 添加区在页面顶端区域（屏幕高度的上半部分）
+      expect(initialRect.top, lessThan(400));
 
-      // 向下滚动左侧面板
+      // 2. 验证不再有悬浮的添加文件 FAB (Tooltip '添加文件' 仅存在于 FAB)
+      expect(find.byTooltip('添加文件'), findsNothing);
+
+      // 3. 向下滚动左侧预设列表
       await tester.drag(find.byType(ListView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
 
-      // 验证滚动后包含添加文件工具提示与加号图标
-      expect(find.byIcon(Icons.add_rounded), findsWidgets);
+      // 4. 顶部添加区位置固定，不随工作区滚动而移动
+      expect(addBtnFinder, findsOneWidget);
+      final Rect finalRect = tester.getRect(addBtnFinder);
+      expect(finalRect.top, closeTo(initialRect.top, 1.0));
+      expect(finalRect.left, closeTo(initialRect.left, 1.0));
+      expect(finalRect.bottom, closeTo(initialRect.bottom, 1.0));
     });
 
     testWidgets('Convert 左侧预设卡片网格随容器自适应铺满整行', (tester) async {
@@ -132,36 +149,46 @@ void main() {
       final firstCardRect = tester.getRect(cardsFinder.at(0));
       final secondCardRect = tester.getRect(cardsFinder.at(1));
 
-      // 验证两张卡片横向紧密铺满整行，左右边界严格对齐网格左右边界
+      // 预设列已加宽：网格明显宽于旧窄栏，足以展开更多列并铺满空间（R9.1）
+      expect(recentGridRect.width, greaterThan(500));
+
+      // 卡片等宽、横向紧密铺满：第一张卡左对齐网格左边界，且卡片间无缝相邻
       expect(firstCardRect.left, closeTo(recentGridRect.left, 1.0));
-      expect(secondCardRect.right, closeTo(recentGridRect.right, 1.0));
       expect(firstCardRect.width, closeTo(secondCardRect.width, 1.0));
+      expect(firstCardRect.right, closeTo(secondCardRect.left - TeigiSpacing.xs, 1.0));
     });
   });
 
   group('移动端竖屏三键组与抽屉面板测试', () {
-    testWidgets('移动端竖屏主体为队列，右下角展示三键组且顺序为 History -> Add -> Start', (tester) async {
+    testWidgets('移动端竖屏主体为队列，底部工具栏承载 History / Add Files / Start', (tester) async {
       await pumpApp(tester, size: const Size(390, 844));
 
       // 移动端主体为队列
       expect(find.byType(QueuePanel), findsOneWidget);
 
-      // 检查右下角三键顺序与图标
+      // 底部常规工具栏（非悬浮）包含 History、Add Files、Start 三个动作
       final historyBtn = find.widgetWithIcon(IconButton, Icons.history_rounded);
-      final addBtn = find.widgetWithIcon(IconButton, Icons.add_rounded);
+      final addBtn = find.widgetWithIcon(FilledButton, Icons.add_rounded);
       final startBtn = find.widgetWithIcon(FilledButton, Icons.play_arrow_rounded);
 
       expect(historyBtn, findsOneWidget);
       expect(addBtn, findsOneWidget);
       expect(startBtn, findsOneWidget);
 
-      // 验证横向三键组都在右下区域且顺序为 History -> Add -> Start
+      // 工具栏位于屏幕底部区域（正常文档流，不与队列主体重叠）
+      final toolbarCenter = tester.getCenter(startBtn);
+      expect(toolbarCenter.dy, greaterThan(500));
+
+      // 三个动作横向同排，顺序为 History -> Add -> Start
       final historyCenter = tester.getCenter(historyBtn);
       final addCenter = tester.getCenter(addBtn);
       final startCenter = tester.getCenter(startBtn);
 
       expect(historyCenter.dx < addCenter.dx, isTrue);
       expect(addCenter.dx < startCenter.dx, isTrue);
+
+      // 不再有悬浮的添加文件 FAB
+      expect(find.byTooltip('添加文件'), findsNothing);
     });
 
     testWidgets('点击 History 弹出底部抽屉，展示 Recent 与 All Presets', (tester) async {
@@ -213,10 +240,14 @@ void main() {
       // 验证没有使用任何高斯模糊 BackdropFilter 滤镜
       expect(find.byType(BackdropFilter), findsNothing);
 
-      // 验证包含胶囊形状与边距的外层 Material
+      // 验证包含胶囊形状与实体表面填充的外层 Material，且无投影/elevation（R9.3）
       final materials = tester.widgetList<Material>(find.byType(Material));
       final floatingCapsule = materials.any(
-        (m) => m.shape is StadiumBorder && m.elevation > 0,
+        (m) =>
+            m.shape is StadiumBorder &&
+            m.elevation == 0 &&
+            m.color != null &&
+            m.color!.a == 1.0,
       );
       expect(floatingCapsule, isTrue);
     });

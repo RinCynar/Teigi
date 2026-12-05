@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:teigi/theme/opaque_page_transition.dart';
 import 'package:teigi/theme/tokens.dart';
 
 /// Material 3 theme built from a seed. All colors come from [ColorScheme].
@@ -57,6 +58,21 @@ class TeigiTheme {
       fontFamily: fontFamily,
       fontFamilyFallback: fontFallbacks,
       visualDensity: VisualDensity.adaptivePlatformDensity,
+      // Opaque Material 3 forward-fade transition for every route change. The
+      // incoming page springs forward toward the viewer and fades in over an
+      // opaque surface while it animates, so the outgoing page never shows
+      // through the incoming page in either the forward or the
+      // reverse/revisited direction.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: OpaqueForwardFadePageTransitionsBuilder(),
+          TargetPlatform.iOS: OpaqueForwardFadePageTransitionsBuilder(),
+          TargetPlatform.macOS: OpaqueForwardFadePageTransitionsBuilder(),
+          TargetPlatform.windows: OpaqueForwardFadePageTransitionsBuilder(),
+          TargetPlatform.linux: OpaqueForwardFadePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: OpaqueForwardFadePageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: scheme.surface,
@@ -110,7 +126,16 @@ class TeigiTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: TeigiRadii.medium),
+        width: 420,
+        backgroundColor: scheme.surfaceContainer,
+        contentTextStyle: TextStyle(color: scheme.onSurface),
+        shape: RoundedRectangleBorder(
+          borderRadius: TeigiRadii.medium,
+          side: BorderSide(
+            color: scheme.borderSubtle,
+            width: 1,
+          ),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.borderSubtle,

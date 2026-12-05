@@ -65,7 +65,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
               FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: TeigiRadii.medium,
                   ),
                 ),
                 onPressed: engine.stop,
@@ -76,7 +76,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: TeigiRadii.medium,
                 ),
                 side: BorderSide(color: scheme.borderSubtle, width: 1),
               ),
@@ -106,7 +106,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerLow,
                       borderRadius: TeigiRadii.cardLarge,
-                      border: Border.all(color: scheme.borderSubtle, width: 1.5),
+                      border: Border.all(color: scheme.borderSubtle, width: 1),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -176,13 +176,13 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
-      selectedColor: scheme.primary.withValues(alpha: 0.16),
+      selectedColor: scheme.primaryContainer,
       backgroundColor: scheme.surfaceContainerLow,
       side: BorderSide(
         color: isSelected ? scheme.primary : scheme.borderSubtle,
-        width: isSelected ? 1.5 : 1.0,
+        width: 1,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      shape: RoundedRectangleBorder(borderRadius: TeigiRadii.badge),
       onSelected: (_) => setState(() => _filter = filter),
     );
   }
@@ -225,7 +225,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: TeigiRadii.badge,
               ),
               child: Text(
                 '${items.length}',
@@ -292,11 +292,10 @@ class _JobTile extends ConsumerWidget {
                   : task.status == TaskStatus.failed
                       ? scheme.error.withValues(alpha: 0.5)
                       : scheme.borderSubtle,
-              width: task.isRunning ? 1.5 : 1.0,
+              width: 1,
             ),
           ),
           child: Material(
-            color: Colors.transparent,
             borderRadius: TeigiRadii.card,
             child: InkWell(
               borderRadius: TeigiRadii.card,
@@ -320,7 +319,7 @@ class _JobTile extends ConsumerWidget {
                           height: 32,
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: TeigiRadii.medium,
                             border: Border.all(
                               color: statusColor.withValues(alpha: 0.3),
                               width: 1,
@@ -374,7 +373,7 @@ class _JobTile extends ConsumerWidget {
                     if (task.isRunning) ...[
                       const SizedBox(height: TeigiSpacing.sm),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: TeigiRadii.extraSmall,
                         child: LinearProgressIndicator(
                           value: task.progress > 0 ? task.progress : null,
                           minHeight: 4,

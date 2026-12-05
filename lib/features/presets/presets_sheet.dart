@@ -22,9 +22,13 @@ class PresetsSheet extends ConsumerWidget {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.borderSubtle,
+            width: 1,
+          ),
         ),
         builder: (ctx) => DraggableScrollableSheet(
           initialChildSize: 0.75,
@@ -40,8 +44,14 @@ class PresetsSheet extends ConsumerWidget {
       return showDialog(
         context: context,
         builder: (ctx) => Dialog(
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.borderSubtle,
+              width: 1,
+            ),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680, maxHeight: 650),
             child: PresetsSheet(targetTaskIds: targetTaskIds),
@@ -74,7 +84,17 @@ class PresetsSheet extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.bookmark_outline_rounded, color: scheme.primary),
+              Container(
+                 padding: const EdgeInsets.all(TeigiSpacing.xs),
+                 decoration: BoxDecoration(
+                   color: scheme.secondaryContainer,
+                   borderRadius: TeigiRadii.medium,
+                 ),
+                 child: Icon(
+                   Icons.bookmark_outline_rounded,
+                   color: scheme.onSecondaryContainer,
+                 ),
+               ),
               const SizedBox(width: TeigiSpacing.xs),
               Text(
                 l10n.allPresets,
