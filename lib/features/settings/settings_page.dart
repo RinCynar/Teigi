@@ -39,7 +39,7 @@ class SettingsPage extends ConsumerWidget {
       if (ffmpegEngine.capabilities.supportsCustomExecutablePath)
         _SectionCard(
           isMobile: isMobile,
-          fillCell: isExpanded,
+  
           sectionKey: 'ffmpeg',
           title: 'FFmpeg',
           icon: Icons.movie_filter_outlined,
@@ -74,7 +74,7 @@ class SettingsPage extends ConsumerWidget {
         ),
       _SectionCard(
         isMobile: isMobile,
-        fillCell: isExpanded,
+
         sectionKey: 'conversion',
         title: l10n.conversionSettings,
         icon: Icons.tune,
@@ -139,7 +139,7 @@ class SettingsPage extends ConsumerWidget {
       ),
       _SectionCard(
         isMobile: isMobile,
-        fillCell: isExpanded,
+
         sectionKey: 'appearance',
         title: l10n.appearance,
         icon: Icons.palette_outlined,
@@ -253,7 +253,7 @@ class SettingsPage extends ConsumerWidget {
       ),
       _SectionCard(
         isMobile: isMobile,
-        fillCell: isExpanded,
+
         sectionKey: 'behaviors',
         title: l10n.behaviors,
         icon: Icons.playlist_add_check_circle_outlined,
@@ -299,7 +299,7 @@ class SettingsPage extends ConsumerWidget {
       ),
       _SectionCard(
         isMobile: isMobile,
-        fillCell: isExpanded,
+
         sectionKey: 'quick-formats',
         title: l10n.quickFormats,
         icon: Icons.star_outline,
@@ -336,6 +336,13 @@ class SettingsPage extends ConsumerWidget {
       ),
     ];
 
+    // Split the section flow into two independent vertical columns for the
+    // expanded window size class. Each column keeps the original order and
+    // grows to its own natural height.
+    final int columnSplit = sections.length ~/ 2;
+    final List<Widget> leftSections = sections.sublist(0, columnSplit);
+    final List<Widget> rightSections = sections.sublist(columnSplit);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.navSettings),
@@ -357,23 +364,22 @@ class SettingsPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (isExpanded)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (int i = 0; i < sections.length; i += 2) ...[
-                        IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: sections[i]),
-                              if (i + 1 < sections.length)
-                                Expanded(child: sections[i + 1]),
-                            ],
-                          ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: leftSections,
                         ),
-                        if (i + 2 < sections.length)
-                          const SizedBox(height: TeigiSpacing.md),
-                      ],
+                      ),
+                      const SizedBox(width: TeigiSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: rightSections,
+                        ),
+                      ),
                     ],
                   )
                 else
@@ -548,7 +554,6 @@ class _StatusRow extends ConsumerWidget {
 /// 设置分组卡片。
 class _SectionCard extends StatelessWidget {
   final bool isMobile;
-  final bool fillCell;
   final String sectionKey;
   final String title;
   final IconData icon;
@@ -556,7 +561,6 @@ class _SectionCard extends StatelessWidget {
 
   const _SectionCard({
     this.isMobile = false,
-    this.fillCell = false,
     required this.sectionKey,
     required this.title,
     required this.icon,
@@ -627,13 +631,8 @@ class _SectionCard extends StatelessWidget {
       ),
     );
 
-    // In the expanded grid the stretched Row gives each card the tallest cell
-    // height in the row, so the Material surface fills its cell and the bottom
-    // edges align. The single-column layout keeps the bottom padding between
-    // cards.
-    if (fillCell) {
-      return card;
-    }
+    // Every card keeps the same bottom-padding rhythm so the flow is uniform
+    // in both the single-column and the two-column expanded layouts.
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: card,
