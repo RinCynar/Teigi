@@ -1,6 +1,5 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:teigi/core/ffmpeg/engine/ffmpeg_engine.dart';
 import 'package:teigi/core/models/app_settings.dart';
@@ -171,10 +170,11 @@ class SettingsPage extends ConsumerWidget {
             ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isCompact = constraints.maxWidth < 480;
-                final isVeryCompact = constraints.maxWidth < 340;
+            child: Builder(
+              builder: (context) {
+                final cw = MediaQuery.sizeOf(context).width;
+                final isCompact = cw < 480;
+                final isVeryCompact = cw < 340;
                 final button = SegmentedButton<String>(
                   showSelectedIcon: false,
                   style: ButtonStyle(
@@ -358,14 +358,18 @@ class SettingsPage extends ConsumerWidget {
               children: [
                 if (isExpanded)
                   Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (int i = 0; i < sections.length; i += 2) ...[
-                        _EqualHeightRow(
-                          children: [
-                            sections[i],
-                            if (i + 1 < sections.length)
-                              sections[i + 1],
-                          ],
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: sections[i]),
+                              if (i + 1 < sections.length)
+                                Expanded(child: sections[i + 1]),
+                            ],
+                          ),
                         ),
                         if (i + 2 < sections.length)
                           const SizedBox(height: TeigiSpacing.md),
@@ -623,10 +627,10 @@ class _SectionCard extends StatelessWidget {
       ),
     );
 
-    // In the expanded grid _EqualHeightRow gives each card a definite
-    // height equal to the tallest cell in the row, so the Material surface
-    // fills its cell and the bottom edges align. The single-column layout
-    // keeps the bottom padding between cards.
+    // In the expanded grid the stretched Row gives each card the tallest cell
+    // height in the row, so the Material surface fills its cell and the bottom
+    // edges align. The single-column layout keeps the bottom padding between
+    // cards.
     if (fillCell) {
       return card;
     }
@@ -634,87 +638,5 @@ class _SectionCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 20),
       child: card,
     );
-  }
-}
-
-/// Equal-height two-column row for the expanded settings grid.
-///
-/// Lays each cell out with an unbounded height to measure its natural
-/// height, then re-lays every cell out at the tallest height so the
-/// Material surfaces fill their cells and the bottom edges align. Uses
-/// actual layout rather than intrinsic dimensions, so cells may contain
-/// LayoutBuilder-based content.
-class _EqualHeightRow extends MultiChildRenderObjectWidget {
-  const _EqualHeightRow({required super.children});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) {
-    return _RenderEqualHeightRow();
-  }
-}
-
-class _EqualHeightRowParentData extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderEqualHeightRow extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _EqualHeightRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _EqualHeightRowParentData> {
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _EqualHeightRowParentData) {
-      child.parentData = _EqualHeightRowParentData();
-    }
-  }
-
-  @override
-  void performLayout() {
-    final BoxConstraints constraints = this.constraints;
-    final double gap = TeigiSpacing.md;
-    final double cardWidth = (constraints.maxWidth - gap) / 2;
-
-    final List<RenderBox> cells = <RenderBox>[];
-    RenderObject? node = firstChild;
-    while (node != null) {
-      final RenderBox child = node as RenderBox;
-      cells.add(child);
-      node = (child.parentData as _EqualHeightRowParentData).nextSibling;
-    }
-
-    // First pass: measure each cell's natural height.
-    for (final RenderBox child in cells) {
-      child.layout(
-        BoxConstraints(maxWidth: cardWidth, maxHeight: double.infinity),
-        parentUsesSize: true,
-      );
-    }
-    double height = 0.0;
-    for (final RenderBox child in cells) {
-      if (child.size.height > height) {
-        height = child.size.height;
-      }
-    }
-
-    // Second pass: give every cell the same definite height so the
-    // Material surface fills its cell and the bottom edges align.
-    double x = 0.0;
-    for (final RenderBox child in cells) {
-      child.layout(
-        BoxConstraints.tight(Size(cardWidth, height)),
-        parentUsesSize: true,
-      );
-      (child.parentData as _EqualHeightRowParentData).offset = Offset(x, 0);
-      x += cardWidth + gap;
-    }
-    size = Size(constraints.maxWidth, height);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    defaultPaint(context, offset);
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    return defaultHitTestChildren(result, position: position);
   }
 }
