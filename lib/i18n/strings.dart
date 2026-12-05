@@ -344,6 +344,16 @@ class L10n {
     'en':
         'Teigi is an open-source cross-platform media converter built with Flutter.\nIt relies on FFmpeg for conversion.',
   });
+  String get communityGroup => _t({
+    'zh': '讨论与反馈群',
+    'ja': 'ディスカッション＆フィードバックグループ',
+    'en': 'Community & Feedback group',
+  });
+  String get groupNumberCopied => _t({
+    'zh': '群号已复制到剪贴板',
+    'ja': 'グループ番号をクリップボードにコピーしました',
+    'en': 'Group number copied to clipboard',
+  });
 
   // ---- 导入 ----
   String get importFolder =>

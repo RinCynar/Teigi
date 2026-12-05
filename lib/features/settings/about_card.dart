@@ -190,6 +190,14 @@ class AboutCard extends ConsumerWidget {
               value: licenseName,
               isInteractive: false,
             ),
+            const SizedBox(height: 8),
+
+            // 讨论与反馈群
+            _InfoRow(
+              label: l10n.communityGroup,
+              value: '1138431986',
+              onCopy: () => _copy(context, '1138431986', l10n.groupNumberCopied),
+            ),
             const SizedBox(height: 12),
             Divider(height: 1, thickness: 1, color: scheme.borderSubtle),
             const SizedBox(height: 12),
