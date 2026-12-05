@@ -196,6 +196,7 @@ class AboutCard extends ConsumerWidget {
             _InfoRow(
               label: l10n.communityGroup,
               value: '1138431986',
+              leading: const _QqBadge(),
               onCopy: () => _copy(context, '1138431986', l10n.groupNumberCopied),
             ),
             const SizedBox(height: 12),
@@ -223,6 +224,7 @@ class _InfoRow extends StatelessWidget {
   final bool isInteractive;
   final VoidCallback? onTap;
   final VoidCallback? onCopy;
+  final Widget? leading;
 
   const _InfoRow({
     required this.label,
@@ -230,6 +232,7 @@ class _InfoRow extends StatelessWidget {
     this.isInteractive = false,
     this.onTap,
     this.onCopy,
+    this.leading,
   });
 
   @override
@@ -251,6 +254,10 @@ class _InfoRow extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (leading != null) ...[
+                  leading!,
+                  const SizedBox(width: TeigiSpacing.xxs),
+                ],
                 Flexible(
                   child: isInteractive
                       ? InkWell(
@@ -304,6 +311,31 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// QQ 群标识徽章。作为图形容器使用全圆角药丸形状，紧邻群号显示。
+class _QqBadge extends StatelessWidget {
+  const _QqBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: TeigiRadii.badge,
+      ),
+      child: Text(
+        'QQ',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: scheme.onSecondaryContainer,
+        ),
+      ),
     );
   }
 }
