@@ -76,11 +76,11 @@ class ToolsPage extends ConsumerWidget {
                       );
                     }
 
-                    // Medium/expanded: a compact, centered two-column grid so the
-                    // two tool entries stay modest instead of stretching across
-                    // the wide content band (R9.1 M3 window size classes).
+                    // Medium/expanded: a compact two-column grid at the top-left
+                    // so the two tool entries stay modest instead of stretching
+                    // across the wide content band (R9.1 M3 window size classes).
                     return Align(
-                      alignment: Alignment.topCenter,
+                      alignment: Alignment.topLeft,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 680),
                         child: GridView.count(
