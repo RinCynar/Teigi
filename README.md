@@ -1,12 +1,14 @@
 # Teigi
 
+**English** | [简体中文](README_zh.md)
+
 A cross-platform media format conversion tool (Flutter + FFmpeg), supporting desktop (Windows / macOS / Linux) and Android.
 
 ## Features
 
-- Drag in files / pick files / system share (Android Share Sheet); recommended target format; batch selection and configuration
+- Drag in files / pick files / system share (Android Share Sheet), recommended target formats, batch selection and configuration
 - Queue: progress, speed, ETA, retry, clear completed
-- Custom target extension for any format; can be saved as a preset
+- Custom target extension for any format, can be saved as a preset
 - Material 3 adaptive layout (compact phone / medium tablet / wide desktop)
 - Android foreground service for background transcoding and notification-bar real-time progress control (supports direct cancel)
 - Simplified Chinese / Japanese / English
