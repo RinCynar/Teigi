@@ -999,21 +999,44 @@ class AudioTagEditorViewState extends ConsumerState<AudioTagEditorView> {
   }
 
   Future<void> _openMatchDialog(AudioTrackItem track) async {
-    final result = await showDialog<int>(
-      context: context,
-      builder: (ctx) => AudioMatchDialog(
-        currentTrack: track,
-        allTracks: _items,
-        matcher: widget.matcher,
-      ),
+    final result = await AudioMatchDialog.show(
+      context,
+      currentMetadata: track.metadata,
+      fileName: track.fileName,
+      totalTracksCount: _items.length,
+      matcher: widget.matcher,
     );
-    if (result != null && result > 0 && mounted) {
-      setState(() {});
+
+    if (result != null && mounted) {
+      setState(() {
+        if (result.applyToAll) {
+          for (final item in _items) {
+            item.metadata = result.selection.applyTo(
+              item.metadata,
+              result.candidate,
+              resolvedCoverBytes: result.coverBytes,
+            );
+            item.draftData = item.metadata.matchedDraft;
+            item.status = TrackSaveStatus.modified;
+          }
+        } else {
+          track.metadata = result.selection.applyTo(
+            track.metadata,
+            result.candidate,
+            resolvedCoverBytes: result.coverBytes,
+          );
+          track.draftData = track.metadata.matchedDraft;
+          track.status = TrackSaveStatus.modified;
+        }
+      });
+
       final l10n = ref.read(l10nProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result == 1 ? l10n.appliedToTrack : l10n.appliedToNTracks(result),
+            result.applyToAll
+                ? l10n.appliedToNTracks(_items.length)
+                : l10n.appliedToTrack,
           ),
           duration: const Duration(seconds: 2),
         ),

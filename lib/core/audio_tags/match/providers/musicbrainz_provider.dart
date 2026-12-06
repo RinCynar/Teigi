@@ -7,25 +7,33 @@ import 'package:teigi/core/audio_tags/match/cover_permission_evaluator.dart';
 import 'package:teigi/core/audio_tags/match/musicbrainz_rate_limiter.dart';
 import 'package:teigi/core/audio_tags/match/providers/audio_metadata_provider.dart';
 
-/// MusicBrainz open encyclopedic music database provider.
-///
-/// Supplies open community metadata dedicated to CC0 1.0 Universal,
-/// integrates with Cover Art Archive with permission gating, and strictly
-/// enforces client-side rate limiting (max 1 req/sec) per official API rules.
+/// Metadata and cover art provider querying the open MusicBrainz database and Cover Art Archive.
 class MusicBrainzMetadataProvider implements AudioMetadataProvider {
-  static const String _userAgent =
-      'Teigi/1.0.6 (https://github.com/RinCynar/Teigi)';
+  static const _userAgent = 'Teigi/1.0.6 (https://github.com/RinCynar/Teigi)';
+  static const _maxJsonBytes = 1024 * 1024; // 1MB guard
+  static const _maxCoverBytes = 5 * 1024 * 1024; // 5MB guard
+  static const _timeout = Duration(seconds: 8);
 
-  final MusicBrainzRateLimiter rateLimiter;
+  final HttpClient _httpClient;
+  final MusicBrainzRateLimiter _rateLimiter;
+  final String _baseUrl;
+  final String _coverBaseUrl;
 
-  MusicBrainzMetadataProvider({MusicBrainzRateLimiter? rateLimiter})
-      : rateLimiter = rateLimiter ?? MusicBrainzRateLimiter.instance;
+  MusicBrainzMetadataProvider({
+    HttpClient? httpClient,
+    MusicBrainzRateLimiter? rateLimiter,
+    String? baseUrl,
+    String? coverBaseUrl,
+  }) : _httpClient = httpClient ?? HttpClient(),
+       _rateLimiter = rateLimiter ?? MusicBrainzRateLimiter.instance,
+       _baseUrl = baseUrl ?? 'https://musicbrainz.org',
+       _coverBaseUrl = coverBaseUrl ?? 'https://coverartarchive.org';
 
   @override
   String get id => 'musicbrainz';
 
   @override
-  String get name => 'MusicBrainz';
+  String get displayName => 'MusicBrainz';
 
   @override
   Future<List<AudioMatchCandidate>> search({
@@ -33,179 +41,141 @@ class MusicBrainzMetadataProvider implements AudioMetadataProvider {
     String? title,
     String? artist,
     String? album,
-    Duration timeout = const Duration(seconds: 8),
-    HttpClient? client,
   }) async {
-    final effectiveQuery = query.trim().isNotEmpty
-        ? query.trim()
-        : [?artist, ?title].join(' ');
+    final effectiveQuery = title != null && title.isNotEmpty
+        ? (artist != null && artist.isNotEmpty ? '$title $artist' : title)
+        : query;
 
-    if (effectiveQuery.isEmpty) return const [];
-
-    final url = Uri.parse(
-      'https://musicbrainz.org/ws/2/recording?query=${Uri.encodeQueryComponent(effectiveQuery)}&fmt=json&limit=5',
+    final encoded = Uri.encodeQueryComponent(effectiveQuery);
+    final uri = Uri.parse(
+      '$_baseUrl/ws/2/recording?query=$encoded&fmt=json&limit=5',
     );
 
-    // Enforce official client-side rate limit (1 call per second)
-    return rateLimiter.schedule(() async {
-      final httpClient = client ?? HttpClient();
-      final shouldCloseClient = client == null;
+    return await _rateLimiter.throttle<List<AudioMatchCandidate>>(() async {
+      final request = await _httpClient.getUrl(uri).timeout(_timeout);
+      request.headers.set('User-Agent', _userAgent);
+      request.headers.set('Accept', 'application/json');
 
-      try {
-        final request = await httpClient.getUrl(url).timeout(timeout);
-        request.headers.set(HttpHeaders.userAgentHeader, _userAgent);
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-
-        final response = await request.close().timeout(timeout);
-        if (response.statusCode != HttpStatus.ok) {
-          return const <AudioMatchCandidate>[];
-        }
-
-        // Read response with bounded size (max 1 MB)
-        final bytesBuilder = BytesBuilder(copy: false);
-        int totalBytes = 0;
-        await for (final chunk in response) {
-          totalBytes += chunk.length;
-          if (totalBytes > 1024 * 1024) break;
-          bytesBuilder.add(chunk);
-        }
-
-        final body = utf8.decode(bytesBuilder.takeBytes());
-        final Map<String, dynamic> json = jsonDecode(body);
-        final List recordings = json['recordings'] as List? ?? const [];
-
-        final candidates = <AudioMatchCandidate>[];
-        for (final rec in recordings) {
-          if (rec is! Map) continue;
-          final recTitle = rec['title']?.toString();
-          if (recTitle == null || recTitle.isEmpty) continue;
-
-          String? artistName;
-          final artistCredits = rec['artist-credit'] as List?;
-          if (artistCredits != null && artistCredits.isNotEmpty) {
-            final firstCredit = artistCredits.first;
-            if (firstCredit is Map) {
-              artistName = firstCredit['name']?.toString();
-            }
-          }
-
-          String? albumName;
-          String? year;
-          String? coverUrl;
-          final releases = rec['releases'] as List?;
-          if (releases != null && releases.isNotEmpty) {
-            final firstRelease = releases.first;
-            if (firstRelease is Map) {
-              albumName = firstRelease['title']?.toString();
-              final date = firstRelease['date']?.toString();
-              if (date != null && date.length >= 4) {
-                year = date.substring(0, 4);
-              }
-              final releaseId = firstRelease['id']?.toString();
-              if (releaseId != null && releaseId.isNotEmpty) {
-                coverUrl =
-                    'https://coverartarchive.org/release/$releaseId/front-500.jpg';
-              }
-            }
-          }
-
-          final coverPermission = CoverPermissionEvaluator.evaluate(
-            title: recTitle,
-            artist: artistName,
-            album: albumName,
-            year: year,
-            source: 'Cover Art Archive',
-          );
-
-          candidates.add(
-            AudioMatchCandidate(
-              id: 'mb_${rec['id'] ?? candidates.length}',
-              source: id,
-              sourceDisplayName: name,
-              title: recTitle,
-              artist: artistName,
-              album: albumName,
-              year: year,
-              coverUrl: coverUrl,
-              metadataProvenance: const ContentProvenance.openMetadata(),
-              coverPermission: coverPermission,
-            ),
-          );
-        }
-
-        return candidates;
-      } catch (_) {
-        return const <AudioMatchCandidate>[];
-      } finally {
-        if (shouldCloseClient) {
-          httpClient.close();
-        }
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode != 200) {
+        return const [];
       }
+
+      final bytesBuilder = BytesBuilder();
+      await for (final chunk in response) {
+        bytesBuilder.add(chunk);
+        if (bytesBuilder.length > _maxJsonBytes) break;
+      }
+
+      final jsonStr = utf8.decode(bytesBuilder.toBytes());
+      final data = json.decode(jsonStr) as Map<String, dynamic>;
+      final recordings = data['recordings'] as List<dynamic>?;
+      if (recordings == null || recordings.isEmpty) {
+        return const [];
+      }
+
+      final results = <AudioMatchCandidate>[];
+      for (final rec in recordings) {
+        final recMap = rec as Map<String, dynamic>;
+        final recId = recMap['id'] as String? ?? '';
+        final recTitle = recMap['title'] as String? ?? '';
+        if (recTitle.isEmpty) continue;
+
+        String? recArtist;
+        final artistCredit = recMap['artist-credit'] as List<dynamic>?;
+        if (artistCredit != null && artistCredit.isNotEmpty) {
+          final first = artistCredit.first as Map<String, dynamic>;
+          recArtist = first['name'] as String?;
+        }
+
+        String? recAlbum;
+        String? recYear;
+        String? recTrackNumber;
+        String? coverUrl;
+        String? releaseMbid;
+
+        final releases = recMap['releases'] as List<dynamic>?;
+        if (releases != null && releases.isNotEmpty) {
+          final firstRel = releases.first as Map<String, dynamic>;
+          releaseMbid = firstRel['id'] as String?;
+          recAlbum = firstRel['title'] as String?;
+          recYear = firstRel['date'] as String?;
+
+          final media = firstRel['media'] as List<dynamic>?;
+          if (media != null && media.isNotEmpty) {
+            final firstMedia = media.first as Map<String, dynamic>;
+            final trackList = firstMedia['track'] as List<dynamic>?;
+            if (trackList != null && trackList.isNotEmpty) {
+              final firstTrack = trackList.first as Map<String, dynamic>;
+              recTrackNumber = firstTrack['number']?.toString();
+            }
+          }
+
+          if (releaseMbid != null && releaseMbid.isNotEmpty) {
+            coverUrl =
+                '$_coverBaseUrl/release/$releaseMbid/front-500.jpg';
+          }
+        }
+
+        // Evaluate cover permissions with per-item rights verification
+        final coverPermission = CoverPermissionEvaluator.evaluate(
+          source: 'Cover Art Archive',
+        );
+
+        results.add(
+          AudioMatchCandidate(
+            id: 'mb_$recId',
+            title: recTitle,
+            artist: recArtist,
+            album: recAlbum,
+            albumArtist: recArtist,
+            year: recYear,
+            trackNumber: recTrackNumber,
+            coverUrl: coverUrl,
+            lyrics: null,
+            source: 'MusicBrainz',
+            metadataProvenance: const ContentProvenance.openMetadata(
+              source: 'MusicBrainz',
+              license: 'CC0 1.0 Universal',
+              attribution:
+                  'MetaBrainz Foundation (CC0 1.0 Public Domain Dedication)',
+            ),
+            coverPermission: coverPermission,
+            lyricsPermission: const ContentProvenance.ineligible(
+              source: 'MusicBrainz',
+              license: 'None',
+              ineligibilityReason: 'MusicBrainz does not host lyrics',
+            ),
+            releaseMbid: releaseMbid,
+          ),
+        );
+      }
+
+      return results;
     });
   }
 
   @override
-  Future<Uint8List?> fetchCoverBytes(
-    String url, {
-    Duration timeout = const Duration(seconds: 8),
-    int maxBytes = 5 * 1024 * 1024,
-    HttpClient? client,
-  }) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return null;
-
-    final httpClient = client ?? HttpClient();
-    final shouldCloseClient = client == null;
-
+  Future<Uint8List?> fetchCoverBytes(String coverUrl) async {
     try {
-      final request = await httpClient.getUrl(uri).timeout(timeout);
-      request.headers.set(HttpHeaders.userAgentHeader, _userAgent);
-      final response = await request.close().timeout(timeout);
+      final uri = Uri.parse(coverUrl);
+      final request = await _httpClient.getUrl(uri).timeout(_timeout);
+      request.headers.set('User-Agent', _userAgent);
 
-      // Follow redirects (Cover Art Archive 307 redirects to archive.org)
-      if (response.statusCode == HttpStatus.temporaryRedirect ||
-          response.statusCode == HttpStatus.movedTemporarily ||
-          response.statusCode == HttpStatus.seeOther) {
-        final redirectLocation = response.headers.value(HttpHeaders.locationHeader);
-        if (redirectLocation != null) {
-          final redirectUri = Uri.tryParse(redirectLocation);
-          if (redirectUri != null) {
-            final redirectRequest = await httpClient.getUrl(redirectUri).timeout(timeout);
-            redirectRequest.headers.set(HttpHeaders.userAgentHeader, _userAgent);
-            final redirectResponse = await redirectRequest.close().timeout(timeout);
-            if (redirectResponse.statusCode != HttpStatus.ok) return null;
-
-            final bytesBuilder = BytesBuilder(copy: false);
-            int totalBytes = 0;
-            await for (final chunk in redirectResponse) {
-              totalBytes += chunk.length;
-              if (totalBytes > maxBytes) return null;
-              bytesBuilder.add(chunk);
-            }
-            return bytesBuilder.takeBytes();
-          }
-        }
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode != 200) {
+        return null;
       }
 
-      if (response.statusCode != HttpStatus.ok) return null;
-
-      final bytesBuilder = BytesBuilder(copy: false);
-      int totalBytes = 0;
+      final bytesBuilder = BytesBuilder();
       await for (final chunk in response) {
-        totalBytes += chunk.length;
-        if (totalBytes > maxBytes) {
-          return null; // Exceeded maximum size guard
-        }
         bytesBuilder.add(chunk);
+        if (bytesBuilder.length > _maxCoverBytes) return null;
       }
 
-      return bytesBuilder.takeBytes();
+      return bytesBuilder.toBytes();
     } catch (_) {
       return null;
-    } finally {
-      if (shouldCloseClient) {
-        httpClient.close();
-      }
     }
   }
 }

@@ -3,15 +3,19 @@ enum PermissionStatus {
   /// Permitted for local file embedding (public domain, CC0, compatible open license, or explicitly authorized).
   eligible,
 
-  /// Ineligible for local file embedding (proprietary copyright without embedding license, terms prohibiting local storage, or unverified community upload).
+  /// Ineligible for local file embedding (proprietary copyright without embedding license, terms prohibiting local storage, or unverified upload).
   ineligible,
 }
 
-/// Provenance and licensing metadata for matched audio content.
+/// Provenance, licensing, and attribution metadata for matched audio content.
 class ContentProvenance {
-  final String source; // e.g. 'MusicBrainz', 'Cover Art Archive', 'LRCLIB'
-  final String license; // e.g. 'CC0 1.0 Universal', 'Public Domain', 'Proprietary / All Rights Reserved'
+  final String
+  source; // e.g. 'MusicBrainz', 'Cover Art Archive (Musopen)', 'LRCLIB'
+  final String
+  license; // e.g. 'CC0 1.0 Universal', 'Public Domain', 'Proprietary / All Rights Reserved'
   final String? attribution;
+  final String
+  obligations; // e.g. 'None (CC0 1.0 Public Domain Dedication). Attribution retained.'
   final PermissionStatus status;
   final String? ineligibilityReason;
 
@@ -19,6 +23,7 @@ class ContentProvenance {
     required this.source,
     required this.license,
     this.attribution,
+    required this.obligations,
     required this.status,
     this.ineligibilityReason,
   });
@@ -28,30 +33,38 @@ class ContentProvenance {
   const ContentProvenance.openMetadata({
     this.source = 'MusicBrainz',
     this.license = 'CC0 1.0 Universal',
-    this.attribution = 'MetaBrainz Foundation (CC0 1.0 Public Domain Dedication)',
-  })  : status = PermissionStatus.eligible,
-        ineligibilityReason = null;
+    this.attribution =
+        'MetaBrainz Foundation (CC0 1.0 Public Domain Dedication)',
+    this.obligations =
+        'None (CC0 1.0 Universal Dedication). Attribution retained.',
+  }) : status = PermissionStatus.eligible,
+       ineligibilityReason = null;
 
   const ContentProvenance.publicDomain({
     required this.source,
     this.license = 'Public Domain',
-    this.attribution,
-  })  : status = PermissionStatus.eligible,
-        ineligibilityReason = null;
+    required this.attribution,
+    this.obligations =
+        'None (Public Domain). Attribution preserved in metadata.',
+  }) : status = PermissionStatus.eligible,
+       ineligibilityReason = null;
 
   const ContentProvenance.compatibleOpen({
     required this.source,
     required this.license,
-    this.attribution,
-  })  : status = PermissionStatus.eligible,
-        ineligibilityReason = null;
+    required this.attribution,
+    required this.obligations,
+  }) : status = PermissionStatus.eligible,
+       ineligibilityReason = null;
 
   const ContentProvenance.ineligible({
     required this.source,
     this.license = 'Proprietary / All Rights Reserved',
     required this.ineligibilityReason,
     this.attribution,
-  })  : status = PermissionStatus.ineligible;
+    this.obligations =
+        'Preview only. Do not embed into audio files without publisher license.',
+  }) : status = PermissionStatus.ineligible;
 
   @override
   String toString() =>

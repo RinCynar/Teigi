@@ -1,136 +1,101 @@
 import 'package:path/path.dart' as p;
-import 'package:teigi/core/audio_tags/audio_metadata.dart';
 
-enum QuerySource { tags, filename, manual }
-
-/// Structured result of parsing an audio file name.
-class FilenameParsedQuery {
-  final String? title;
-  final String? artist;
-  final String? trackNumber;
-  final String rawFilename;
-
-  const FilenameParsedQuery({
-    this.title,
-    this.artist,
-    this.trackNumber,
-    required this.rawFilename,
-  });
-}
-
-/// Resolved search query taking tags vs filename precedence into account.
-class SearchQueryResolution {
+/// Result of parsing an audio file name into candidate title and artist tags.
+class ParsedFilename {
   final String title;
   final String? artist;
-  final String? album;
-  final String query;
-  final QuerySource source;
+  final String? trackNumber;
 
-  const SearchQueryResolution({
-    required this.title,
-    this.artist,
-    this.album,
-    required this.query,
-    required this.source,
-  });
+  const ParsedFilename({required this.title, this.artist, this.trackNumber});
+
+  @override
+  String toString() =>
+      'ParsedFilename(title: $title, artist: $artist, trackNumber: $trackNumber)';
 }
 
-/// Utility for extracting clean metadata query components from filenames
-/// and resolving precedence between existing audio tags and filenames.
+/// Utility for extracting title, artist, and track numbers from filenames while cleaning common noise.
 class FilenameParser {
-  static final _extRegex = RegExp(
-    r'\.(mp3|flac|m4a|ogg|opus|wav|aac|wma|aiff?)$',
-    caseSensitive: false,
-  );
+  static final _noisePatterns = [
+    RegExp(
+      r'\[[^\]]*(?:1080p|720p|4k|hd|official|lyrics?|video|audio|remastered|flac|mp3|320kbps|explicit)[^\]]*\]',
+      caseSensitive: false,
+    ),
+    RegExp(
+      r'\([^)]*(?:official|lyrics?|video|audio|remastered|live|cover)[^)]*\)',
+      caseSensitive: false,
+    ),
+    RegExp(r'_\d{8,}_\d+'), // timestamp/id suffixes
+    RegExp(r'\{[^\}]*\}'), // bracketed ids
+  ];
 
-  static final _trackPrefixRegex = RegExp(r'^\s*(\d{1,3})[\s._-]+(?!\d)(.*)$');
+  static final _trackPrefixPattern = RegExp(r'^(\d{1,3})[\s\.\-_]+');
 
-  static final _bracketTagsRegex = RegExp(
-    r'\[(?:FLAC|Lossless|HQ|Hi-Res|320kbps|320k|256k|128k|1080p|720p|Official|Explicit|Single|EP)\]',
-    caseSensitive: false,
-  );
+  /// Parses a raw audio filename (or path) into structured metadata candidates.
+  static ParsedFilename parse(String filePathOrName) {
+    var base = p.basenameWithoutExtension(filePathOrName);
 
-  static final _parenTagsRegex = RegExp(
-    r'\((?:Official\s*(?:Music\s*)?Video|Official\s*Audio|Lyric\s*Video|Live(?:\s+at\s+.*)?|Remastered(?:\s+\d{4})?|Remaster|Audio|320\s*kbps)\)',
-    caseSensitive: false,
-  );
-
-  /// Parses a raw filename or file path into artist, title, and track number.
-  static FilenameParsedQuery parse(String filenameOrPath) {
-    var name = p.basename(filenameOrPath);
-    name = name.replaceAll(_extRegex, '').trim();
-
-    name = name.replaceAll(_bracketTagsRegex, ' ');
-    name = name.replaceAll(_parenTagsRegex, ' ');
-
-    String? trackNumber;
-    final trackMatch = _trackPrefixRegex.firstMatch(name);
-    if (trackMatch != null) {
-      trackNumber = trackMatch.group(1);
-      name = trackMatch.group(2) ?? '';
+    // 1. Strip common bracketed noise
+    for (final pattern in _noisePatterns) {
+      base = base.replaceAll(pattern, ' ');
     }
 
-    name = name.replaceAll('_', ' ');
-    name = name.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // 2. Extract leading track number if present
+    String? trackNumber;
+    final trackMatch = _trackPrefixPattern.firstMatch(base.trim());
+    if (trackMatch != null) {
+      trackNumber = trackMatch.group(1);
+      base = base.trim().substring(trackMatch.group(0)!.length);
+    }
 
-    // Check for standard "Artist - Title" separator
-    final delimiterMatch = RegExp(r'\s+[-–—]\s+').firstMatch(name);
-    if (delimiterMatch != null) {
-      final left = name.substring(0, delimiterMatch.start).trim();
-      final right = name.substring(delimiterMatch.end).trim();
-      if (left.isNotEmpty && right.isNotEmpty) {
-        return FilenameParsedQuery(
-          artist: left,
-          title: right,
-          trackNumber: trackNumber,
-          rawFilename: filenameOrPath,
-        );
+    // 3. Normalize multiple whitespace and underscores
+    base = base.replaceAll('_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    // 4. Detect delimiter separating Artist and Title (e.g. ' - ', ' – ', ' — ')
+    const delimiters = [' - ', ' – ', ' — '];
+    for (final delim in delimiters) {
+      if (base.contains(delim)) {
+        final parts = base.split(delim);
+        if (parts.length >= 2) {
+          final part0 = parts[0].trim();
+          final part1 = parts.sublist(1).join(delim).trim();
+          if (part0.isNotEmpty && part1.isNotEmpty) {
+            return ParsedFilename(
+              artist: part0,
+              title: part1,
+              trackNumber: trackNumber,
+            );
+          }
+        }
       }
     }
 
-    return FilenameParsedQuery(
-      title: name.isNotEmpty ? name : p.basenameWithoutExtension(filenameOrPath),
-      artist: null,
+    return ParsedFilename(
+      title: base.isEmpty ? p.basenameWithoutExtension(filePathOrName) : base,
       trackNumber: trackNumber,
-      rawFilename: filenameOrPath,
     );
   }
 
-  /// Resolves search terms according to precedence:
-  /// 1. Prior metadata tags (title and artist) if present.
-  /// 2. Filename parsing fallback if tags are absent or empty.
-  static SearchQueryResolution resolveSearchQuery({
-    AudioMetadata? metadata,
-    required String filename,
+  /// Resolves the effective search query:
+  /// Prioritizes existing tag title/artist; falls back to parsed filename if tags are empty.
+  static String resolveQuery({
+    required String fileName,
+    String? existingTitle,
+    String? existingArtist,
   }) {
-    if (metadata != null &&
-        metadata.title != null &&
-        metadata.title!.trim().isNotEmpty) {
-      final title = metadata.title!.trim();
-      final artist = metadata.artist?.trim();
-      final album = metadata.album?.trim();
-      final query = (artist != null && artist.isNotEmpty) ? '$artist $title' : title;
-      return SearchQueryResolution(
-        title: title,
-        artist: (artist?.isNotEmpty == true) ? artist : null,
-        album: (album?.isNotEmpty == true) ? album : null,
-        query: query,
-        source: QuerySource.tags,
-      );
+    final title = existingTitle?.trim();
+    final artist = existingArtist?.trim();
+
+    if (title != null && title.isNotEmpty) {
+      if (artist != null && artist.isNotEmpty) {
+        return '$title $artist';
+      }
+      return title;
     }
 
-    final parsed = parse(filename);
-    final title = (parsed.title != null && parsed.title!.isNotEmpty)
-        ? parsed.title!
-        : p.basenameWithoutExtension(filename);
-    final artist = parsed.artist;
-    final query = (artist != null && artist.isNotEmpty) ? '$artist $title' : title;
-    return SearchQueryResolution(
-      title: title,
-      artist: artist,
-      album: null,
-      query: query,
-      source: QuerySource.filename,
-    );
+    final parsed = parse(fileName);
+    if (parsed.artist != null && parsed.artist!.isNotEmpty) {
+      return '${parsed.title} ${parsed.artist}';
+    }
+    return parsed.title;
   }
 }

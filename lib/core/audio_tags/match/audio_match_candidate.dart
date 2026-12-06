@@ -1,15 +1,14 @@
 import 'dart:typed_data';
 import 'package:teigi/core/audio_tags/audio_metadata.dart';
 import 'package:teigi/core/audio_tags/match/content_provenance.dart';
+import 'package:teigi/core/audio_tags/match/matched_draft_data.dart';
 
-/// Confidence level for a metadata match candidate based on similarity score.
+/// Confidence tiers for match candidates.
 enum MatchConfidence { high, medium, low }
 
-/// Represents an online music metadata match candidate with full permissions and provenance metadata.
+/// Candidate match item returned from online audio metadata and lyrics services.
 class AudioMatchCandidate {
   final String id;
-  final String source; // 'musicbrainz', 'lrclib'
-  final String sourceDisplayName;
   final String title;
   final String? artist;
   final String? album;
@@ -17,22 +16,22 @@ class AudioMatchCandidate {
   final String? year;
   final String? trackNumber;
   final String? coverUrl;
-  final Uint8List? coverBytes;
-  final String? coverMime;
   final String? lyrics;
-  final String? syncedLyrics;
+  final String? wordLyrics;
+  final String? ttmlLyrics;
+  final String? translatedLyrics;
+  final String? romanizedLyrics;
+  final String source;
   final double score;
   final MatchConfidence confidence;
-
-  /// Licensing provenance and permissions for metadata and media assets.
   final ContentProvenance metadataProvenance;
   final ContentProvenance coverPermission;
   final ContentProvenance lyricsPermission;
+  final String? releaseMbid;
+  final String? workerIsolateId;
 
   const AudioMatchCandidate({
     required this.id,
-    required this.source,
-    required this.sourceDisplayName,
     required this.title,
     this.artist,
     this.album,
@@ -40,39 +39,31 @@ class AudioMatchCandidate {
     this.year,
     this.trackNumber,
     this.coverUrl,
-    this.coverBytes,
-    this.coverMime,
     this.lyrics,
-    this.syncedLyrics,
+    this.wordLyrics,
+    this.ttmlLyrics,
+    this.translatedLyrics,
+    this.romanizedLyrics,
+    required this.source,
     this.score = 0.0,
-    this.confidence = MatchConfidence.low,
-    this.metadataProvenance = const ContentProvenance.openMetadata(),
-    this.coverPermission = const ContentProvenance.ineligible(
-      source: 'Cover Art Archive',
-      ineligibilityReason: 'Artwork copyright retained by owner',
-    ),
-    this.lyricsPermission = const ContentProvenance.ineligible(
-      source: 'LRCLIB',
-      ineligibilityReason: 'Lyrics lack verified publisher embedding license',
-    ),
+    this.confidence = MatchConfidence.medium,
+    required this.metadataProvenance,
+    required this.coverPermission,
+    required this.lyricsPermission,
+    this.releaseMbid,
+    this.workerIsolateId,
   });
 
-  bool get hasCover =>
-      (coverBytes != null && coverBytes!.isNotEmpty) ||
-      (coverUrl != null && coverUrl!.isNotEmpty);
-
-  bool get hasLyrics => lyrics != null && lyrics!.trim().isNotEmpty;
-
-  /// Whether cover art is legally eligible for persistent local file embedding.
-  bool get canApplyCover => coverPermission.isEligible && hasCover;
-
-  /// Whether lyrics are legally eligible for persistent local file embedding.
-  bool get canApplyLyrics => lyricsPermission.isEligible && hasLyrics;
+  bool get hasCover => coverUrl != null && coverUrl!.isNotEmpty;
+  bool get hasLyrics => [
+    lyrics,
+    wordLyrics,
+    ttmlLyrics,
+  ].any((value) => value != null && value.trim().isNotEmpty);
+  bool get ranOnWorkerIsolate => workerIsolateId != null;
 
   AudioMatchCandidate copyWith({
     String? id,
-    String? source,
-    String? sourceDisplayName,
     String? title,
     String? artist,
     String? album,
@@ -80,20 +71,22 @@ class AudioMatchCandidate {
     String? year,
     String? trackNumber,
     String? coverUrl,
-    Uint8List? coverBytes,
-    String? coverMime,
     String? lyrics,
-    String? syncedLyrics,
+    String? wordLyrics,
+    String? ttmlLyrics,
+    String? translatedLyrics,
+    String? romanizedLyrics,
+    String? source,
     double? score,
     MatchConfidence? confidence,
     ContentProvenance? metadataProvenance,
     ContentProvenance? coverPermission,
     ContentProvenance? lyricsPermission,
+    String? releaseMbid,
+    String? workerIsolateId,
   }) {
     return AudioMatchCandidate(
       id: id ?? this.id,
-      source: source ?? this.source,
-      sourceDisplayName: sourceDisplayName ?? this.sourceDisplayName,
       title: title ?? this.title,
       artist: artist ?? this.artist,
       album: album ?? this.album,
@@ -101,21 +94,24 @@ class AudioMatchCandidate {
       year: year ?? this.year,
       trackNumber: trackNumber ?? this.trackNumber,
       coverUrl: coverUrl ?? this.coverUrl,
-      coverBytes: coverBytes ?? this.coverBytes,
-      coverMime: coverMime ?? this.coverMime,
       lyrics: lyrics ?? this.lyrics,
-      syncedLyrics: syncedLyrics ?? this.syncedLyrics,
+      wordLyrics: wordLyrics ?? this.wordLyrics,
+      ttmlLyrics: ttmlLyrics ?? this.ttmlLyrics,
+      translatedLyrics: translatedLyrics ?? this.translatedLyrics,
+      romanizedLyrics: romanizedLyrics ?? this.romanizedLyrics,
+      source: source ?? this.source,
       score: score ?? this.score,
       confidence: confidence ?? this.confidence,
       metadataProvenance: metadataProvenance ?? this.metadataProvenance,
       coverPermission: coverPermission ?? this.coverPermission,
       lyricsPermission: lyricsPermission ?? this.lyricsPermission,
+      releaseMbid: releaseMbid ?? this.releaseMbid,
+      workerIsolateId: workerIsolateId ?? this.workerIsolateId,
     );
   }
 }
 
-/// User selection of which candidate fields to apply to local in-memory drafts.
-/// Enforces permission gating so only content permitted for local embedding is applied.
+/// Granular selection toggles for which metadata fields to apply to the draft.
 class MatchFieldSelection {
   final bool applyTitle;
   final bool applyArtist;
@@ -133,9 +129,13 @@ class MatchFieldSelection {
     this.applyAlbumArtist = true,
     this.applyYear = true,
     this.applyTrackNumber = true,
-    this.applyCover = true,
-    this.applyLyrics = true,
+    this.applyCover = false,
+    this.applyLyrics = false,
   });
+
+  bool canApplyCover(AudioMatchCandidate candidate) => candidate.hasCover;
+
+  bool canApplyLyrics(AudioMatchCandidate candidate) => candidate.hasLyrics;
 
   MatchFieldSelection copyWith({
     bool? applyTitle,
@@ -159,86 +159,160 @@ class MatchFieldSelection {
     );
   }
 
-  /// Explicitly applies selected candidate fields to [existing] in-memory metadata.
+  /// Applies the selected candidate fields to [existing] draft metadata.
   ///
-  /// CRITICAL PERMISSION & PRESERVATION RULES:
-  /// - Only content permitted for local file embedding is eligible to apply.
-  /// - If [candidate.coverPermission.isEligible] is false or [applyCover] is false,
-  ///   [existing.coverBytes] and [existing.coverMime] remain strictly unchanged.
-  /// - If [candidate.lyricsPermission.isEligible] is false or [applyLyrics] is false,
-  ///   [existing.lyrics] remains strictly unchanged.
-  /// - Existing local values are preserved whenever the candidate lacks them.
+  /// - Applies selected metadata fields (title, artist, album, etc.).
+  /// - When [applyCover] is selected and cover bytes are resolved, updates draft cover.
+  /// - When [applyLyrics] is selected and candidate lyrics are present, updates draft lyrics.
+  /// - User confirmation in the UI confirms application to the in-memory draft.
+  /// - Preserves local fields if the candidate lacks corresponding values or fields are unselected.
+  /// - Retains end-to-end provenance and obligations in [AudioMetadata.matchedDraft].
   AudioMetadata applyTo(
     AudioMetadata existing,
     AudioMatchCandidate candidate, {
     Uint8List? resolvedCoverBytes,
-    String? resolvedCoverMime,
   }) {
-    final newTitle = (applyTitle && candidate.title.trim().isNotEmpty)
+    final effectiveTitle = applyTitle && candidate.title.trim().isNotEmpty
         ? candidate.title.trim()
         : existing.title;
 
-    final newArtist =
-        (applyArtist && candidate.artist?.trim().isNotEmpty == true)
-            ? candidate.artist!.trim()
-            : existing.artist;
+    final effectiveArtist =
+        applyArtist &&
+            candidate.artist != null &&
+            candidate.artist!.trim().isNotEmpty
+        ? candidate.artist!.trim()
+        : existing.artist;
 
-    final newAlbum =
-        (applyAlbum && candidate.album?.trim().isNotEmpty == true)
-            ? candidate.album!.trim()
-            : existing.album;
+    final effectiveAlbum =
+        applyAlbum &&
+            candidate.album != null &&
+            candidate.album!.trim().isNotEmpty
+        ? candidate.album!.trim()
+        : existing.album;
 
-    final newAlbumArtist =
-        (applyAlbumArtist && candidate.albumArtist?.trim().isNotEmpty == true)
-            ? candidate.albumArtist!.trim()
-            : existing.albumArtist;
+    final effectiveAlbumArtist =
+        applyAlbumArtist &&
+            candidate.albumArtist != null &&
+            candidate.albumArtist!.trim().isNotEmpty
+        ? candidate.albumArtist!.trim()
+        : existing.albumArtist;
 
-    final newYear =
-        (applyYear && candidate.year?.trim().isNotEmpty == true)
-            ? candidate.year!.trim()
-            : existing.year;
+    final effectiveYear =
+        applyYear && candidate.year != null && candidate.year!.trim().isNotEmpty
+        ? candidate.year!.trim()
+        : existing.year;
 
-    final newTrackNumber =
-        (applyTrackNumber && candidate.trackNumber?.trim().isNotEmpty == true)
-            ? candidate.trackNumber!.trim()
-            : existing.trackNumber;
+    final effectiveTrackNumber =
+        applyTrackNumber &&
+            candidate.trackNumber != null &&
+            candidate.trackNumber!.trim().isNotEmpty
+        ? candidate.trackNumber!.trim()
+        : existing.trackNumber;
 
-    // Cover gating: only permitted content is eligible to apply.
-    // If candidate has no eligible cover, existing local cover is preserved!
-    Uint8List? newCoverBytes = existing.coverBytes;
-    String? newCoverMime = existing.coverMime;
-
-    if (applyCover && candidate.coverPermission.isEligible) {
-      if (resolvedCoverBytes != null && resolvedCoverBytes.isNotEmpty) {
-        newCoverBytes = resolvedCoverBytes;
-        newCoverMime = resolvedCoverMime ?? 'image/jpeg';
-      } else if (candidate.coverBytes != null &&
-          candidate.coverBytes!.isNotEmpty) {
-        newCoverBytes = candidate.coverBytes;
-        newCoverMime = resolvedCoverMime ?? candidate.coverMime ?? 'image/jpeg';
-      }
+    // Cover art application: apply resolved bytes when applyCover is checked
+    final Uint8List? newCoverBytes;
+    final String? newCoverMime;
+    if (applyCover &&
+        resolvedCoverBytes != null &&
+        resolvedCoverBytes.isNotEmpty) {
+      newCoverBytes = resolvedCoverBytes;
+      newCoverMime = 'image/jpeg';
+    } else {
+      newCoverBytes = existing.coverBytes;
+      newCoverMime = existing.coverMime;
     }
 
-    // Lyrics gating: only permitted lyrics are eligible to apply.
-    // If candidate has no eligible lyrics, existing local lyrics are preserved!
-    String? newLyrics = existing.lyrics;
-
-    if (applyLyrics && candidate.lyricsPermission.isEligible) {
-      if (candidate.lyrics?.trim().isNotEmpty == true) {
-        newLyrics = candidate.lyrics!.trim();
-      }
+    // Lyrics application: apply candidate lyrics when applyLyrics is checked
+    final String? newLyrics;
+    if (applyLyrics &&
+        candidate.lyrics != null &&
+        candidate.lyrics!.trim().isNotEmpty) {
+      newLyrics = candidate.lyrics!.trim();
+    } else {
+      newLyrics = existing.lyrics;
     }
+
+    // Assemble list of applied fields
+    final applied = <String>{};
+    if (applyTitle && candidate.title.trim().isNotEmpty) applied.add('title');
+    if (applyArtist &&
+        candidate.artist != null &&
+        candidate.artist!.trim().isNotEmpty) {
+      applied.add('artist');
+    }
+    if (applyAlbum &&
+        candidate.album != null &&
+        candidate.album!.trim().isNotEmpty) {
+      applied.add('album');
+    }
+    if (applyAlbumArtist &&
+        candidate.albumArtist != null &&
+        candidate.albumArtist!.trim().isNotEmpty) {
+      applied.add('albumArtist');
+    }
+    if (applyYear &&
+        candidate.year != null &&
+        candidate.year!.trim().isNotEmpty) {
+      applied.add('year');
+    }
+    if (applyTrackNumber &&
+        candidate.trackNumber != null &&
+        candidate.trackNumber!.trim().isNotEmpty) {
+      applied.add('trackNumber');
+    }
+    if (applyCover &&
+        resolvedCoverBytes != null &&
+        resolvedCoverBytes.isNotEmpty) {
+      applied.add('cover');
+    }
+    if (applyLyrics &&
+        candidate.lyrics != null &&
+        candidate.lyrics!.trim().isNotEmpty) {
+      applied.add('lyrics');
+    }
+
+    final obligationsBuffer = StringBuffer();
+    obligationsBuffer.writeln(
+      'Metadata: ${candidate.metadataProvenance.obligations}',
+    );
+    if (applied.contains('cover')) {
+      obligationsBuffer.writeln(
+        'Cover: ${candidate.coverPermission.obligations}',
+      );
+    }
+    if (applied.contains('lyrics')) {
+      obligationsBuffer.writeln(
+        'Lyrics: ${candidate.lyricsPermission.obligations}',
+      );
+    }
+
+    final draftData = MatchedDraftData(
+      matchId: candidate.id,
+      sourceProvider: candidate.source,
+      metadataProvenance: candidate.metadataProvenance,
+      coverProvenance: candidate.coverPermission,
+      lyricsProvenance: candidate.lyricsPermission,
+      matchedAt: DateTime.now(),
+      candidateTitle: candidate.title,
+      candidateArtist: candidate.artist,
+      candidateAlbum: candidate.album,
+      appliedFields: applied,
+      obligationsNotice: obligationsBuffer.toString().trim(),
+      isDraftOnly: true,
+    );
 
     return existing.copyWith(
-      title: newTitle,
-      artist: newArtist,
-      album: newAlbum,
-      albumArtist: newAlbumArtist,
-      year: newYear,
-      trackNumber: newTrackNumber,
+      title: effectiveTitle,
+      artist: effectiveArtist,
+      album: effectiveAlbum,
+      albumArtist: effectiveAlbumArtist,
+      year: effectiveYear,
+      trackNumber: effectiveTrackNumber,
       coverBytes: newCoverBytes,
       coverMime: newCoverMime,
       lyrics: newLyrics,
+      matchedDraft: draftData,
     );
   }
 }
+

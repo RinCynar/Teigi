@@ -1,145 +1,121 @@
 import 'dart:math' as math;
 import 'package:teigi/core/audio_tags/match/audio_match_candidate.dart';
 
-/// Text similarity and metadata matching ranker.
+/// Ranks online metadata match candidates based on string similarity with target audio tags.
 class MatchRanker {
-  static final _punctuationRegex =
-      RegExp(r'''[.,\/#!$%\^&\*;:{}=\-_`~()\[\]'"?]''');
-
-  /// Normalizes a string for comparison: lowercase, stripped punctuation, normalized whitespace.
-  static String normalize(String s) {
-    return s
-        .toLowerCase()
-        .replaceAll(_punctuationRegex, ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-  }
-
-  /// Computes the Sørensen–Dice coefficient on character bigrams.
-  static double diceCoefficient(String a, String b) {
-    final normA = normalize(a);
-    final normB = normalize(b);
-    if (normA.isEmpty && normB.isEmpty) return 1.0;
-    if (normA.isEmpty || normB.isEmpty) return 0.0;
-    if (normA == normB) return 1.0;
-
-    final bigramsA = <String, int>{};
-    for (int i = 0; i < normA.length - 1; i++) {
-      final bigram = normA.substring(i, i + 2);
-      bigramsA[bigram] = (bigramsA[bigram] ?? 0) + 1;
-    }
-
-    final bigramsB = <String, int>{};
-    for (int i = 0; i < normB.length - 1; i++) {
-      final bigram = normB.substring(i, i + 2);
-      bigramsB[bigram] = (bigramsB[bigram] ?? 0) + 1;
-    }
-
-    int intersection = 0;
-    for (final entry in bigramsA.entries) {
-      if (bigramsB.containsKey(entry.key)) {
-        intersection += math.min(entry.value, bigramsB[entry.key]!);
-      }
-    }
-
-    final totalBigrams = (normA.length - 1) + (normB.length - 1);
-    if (totalBigrams <= 0) {
-      return normA == normB ? 1.0 : 0.0;
-    }
-    return (2.0 * intersection) / totalBigrams;
-  }
-
-  /// Computes token set overlap ratio.
-  static double tokenOverlap(String a, String b) {
-    final tokensA = normalize(a).split(' ').where((t) => t.isNotEmpty).toSet();
-    final tokensB = normalize(b).split(' ').where((t) => t.isNotEmpty).toSet();
-    if (tokensA.isEmpty || tokensB.isEmpty) return 0.0;
-
-    final intersection = tokensA.intersection(tokensB).length;
-    return (2.0 * intersection) / (tokensA.length + tokensB.length);
-  }
-
-  /// Computes combined string similarity using the maximum of bigram and token overlap.
-  static double stringSimilarity(String a, String b) {
-    final dice = diceCoefficient(a, b);
-    final token = tokenOverlap(a, b);
-    return math.max(dice, token);
-  }
-
-  /// Calculates a ranking score for [candidate] against the search parameters.
-  static double calculateScore(
-    AudioMatchCandidate candidate, {
-    required String queryTitle,
-    String? queryArtist,
-    String? queryAlbum,
+  /// Computes a normalized similarity score (0.0 to 1.0) between target query and candidate.
+  static double computeScore({
+    required String targetTitle,
+    String? targetArtist,
+    String? targetAlbum,
+    required AudioMatchCandidate candidate,
   }) {
-    final normQueryTitle = normalize(queryTitle);
-    final normCandTitle = normalize(candidate.title);
+    final titleSim = diceBigramSimilarity(targetTitle, candidate.title);
 
-    final titleSim = stringSimilarity(queryTitle, candidate.title);
-    double score = 0.0;
-
-    if (queryArtist != null && queryArtist.trim().isNotEmpty) {
-      final artistSim = candidate.artist != null
-          ? stringSimilarity(queryArtist, candidate.artist!)
-          : 0.0;
-      score = titleSim * 0.55 + artistSim * 0.35;
-
-      // Exact title and artist match bonuses
-      if (normQueryTitle.isNotEmpty && normQueryTitle == normCandTitle) {
-        score += 0.05;
-      }
-      if (candidate.artist != null &&
-          normalize(queryArtist) == normalize(candidate.artist!)) {
-        score += 0.05;
-      }
-    } else {
-      score = titleSim * 0.85;
-      if (normQueryTitle.isNotEmpty && normQueryTitle == normCandTitle) {
-        score += 0.15;
+    double artistSim = 0.5; // neutral if not provided
+    if (targetArtist != null && targetArtist.trim().isNotEmpty) {
+      if (candidate.artist != null && candidate.artist!.trim().isNotEmpty) {
+        artistSim = diceBigramSimilarity(targetArtist, candidate.artist!);
+      } else {
+        artistSim = 0.2;
       }
     }
 
-    if (queryAlbum != null &&
-        queryAlbum.trim().isNotEmpty &&
-        candidate.album != null) {
-      final albumSim = stringSimilarity(queryAlbum, candidate.album!);
-      score += albumSim * 0.05;
+    double albumSim = 0.5; // neutral if not provided
+    if (targetAlbum != null && targetAlbum.trim().isNotEmpty) {
+      if (candidate.album != null && candidate.album!.trim().isNotEmpty) {
+        albumSim = diceBigramSimilarity(targetAlbum, candidate.album!);
+      } else {
+        albumSim = 0.3;
+      }
     }
 
-    // Small bonus for presence of cover art and lyrics
-    if (candidate.hasCover) score += 0.03;
-    if (candidate.hasLyrics) score += 0.03;
+    // Exact title bonus
+    double exactBonus = 0.0;
+    if (_normalize(targetTitle) == _normalize(candidate.title)) {
+      exactBonus = 0.1;
+    }
 
-    return score.clamp(0.0, 1.0);
+    // Weighted combination
+    double composite =
+        (titleSim * 0.6) + (artistSim * 0.3) + (albumSim * 0.1) + exactBonus;
+    return math.max(0.0, math.min(1.0, composite));
   }
 
-  /// Resolves the confidence level based on score.
-  static MatchConfidence resolveConfidence(double score) {
-    if (score >= 0.70) return MatchConfidence.high;
-    if (score >= 0.40) return MatchConfidence.medium;
-    return MatchConfidence.low;
-  }
-
-  /// Ranks candidates descending by relevance score.
-  static List<AudioMatchCandidate> rank(
-    List<AudioMatchCandidate> candidates, {
-    required String queryTitle,
-    String? queryArtist,
-    String? queryAlbum,
+  /// Ranks candidates in descending order of similarity score and assigns confidence tiers.
+  static List<AudioMatchCandidate> rank({
+    required String targetTitle,
+    String? targetArtist,
+    String? targetAlbum,
+    required List<AudioMatchCandidate> candidates,
   }) {
     final scored = candidates.map((c) {
-      final s = calculateScore(
-        c,
-        queryTitle: queryTitle,
-        queryArtist: queryArtist,
-        queryAlbum: queryAlbum,
+      final score = computeScore(
+        targetTitle: targetTitle,
+        targetArtist: targetArtist,
+        targetAlbum: targetAlbum,
+        candidate: c,
       );
-      final conf = resolveConfidence(s);
-      return c.copyWith(score: s, confidence: conf);
+
+      final MatchConfidence conf;
+      if (score >= 0.85) {
+        conf = MatchConfidence.high;
+      } else if (score >= 0.60) {
+        conf = MatchConfidence.medium;
+      } else {
+        conf = MatchConfidence.low;
+      }
+
+      return c.copyWith(score: score, confidence: conf);
     }).toList();
 
     scored.sort((a, b) => b.score.compareTo(a.score));
     return scored;
+  }
+
+  /// Computes Sørensen-Dice coefficient over bigrams of two normalized strings.
+  static double diceBigramSimilarity(String a, String b) {
+    final normA = _normalize(a);
+    final normB = _normalize(b);
+
+    if (normA.isEmpty && normB.isEmpty) return 1.0;
+    if (normA.isEmpty || normB.isEmpty) return 0.0;
+    if (normA == normB) return 1.0;
+
+    final bigramsA = _getBigrams(normA);
+    final bigramsB = _getBigrams(normB);
+
+    if (bigramsA.isEmpty || bigramsB.isEmpty) {
+      return normA == normB ? 1.0 : 0.0;
+    }
+
+    int intersection = 0;
+    final bCopy = List<String>.from(bigramsB);
+    for (final bg in bigramsA) {
+      final idx = bCopy.indexOf(bg);
+      if (idx != -1) {
+        intersection++;
+        bCopy.removeAt(idx);
+      }
+    }
+
+    return (2.0 * intersection) / (bigramsA.length + bigramsB.length);
+  }
+
+  static List<String> _getBigrams(String s) {
+    if (s.length < 2) return [s];
+    final bigrams = <String>[];
+    for (int i = 0; i < s.length - 1; i++) {
+      bigrams.add(s.substring(i, i + 2));
+    }
+    return bigrams;
+  }
+
+  static String _normalize(String s) {
+    return s
+        .toLowerCase()
+        .replaceAll(RegExp(r'''[.,\/#!$%\^&\*;:{}=\-_`~()\[\]'"]'''), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
   }
 }
