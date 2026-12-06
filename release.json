@@ -1,98 +1,13 @@
 {
   "repository": "RinCynar/Teigi",
   "release": {
-    "tagName": "v1.0.6",
-    "name": "v1.0.6",
-    "body": "**Full Changelog**: https://github.com/RinCynar/Teigi/compare/v1.0.5...v1.0.6\n\n**Full Changelog**: https://github.com/RinCynar/Teigi/compare/v1.0.5...v1.0.6\n\n**Full Changelog**: https://github.com/RinCynar/Teigi/compare/v1.0.5...v1.0.6\n\n**Full Changelog**: https://github.com/RinCynar/Teigi/compare/v1.0.5...v1.0.6\n\n**Full Changelog**: https://github.com/RinCynar/Teigi/compare/v1.0.5...v1.0.6",
-    "createdAt": "2026-11-21T11:12:30Z",
-    "publishedAt": "2026-11-21T11:15:20Z",
-    "htmlUrl": "https://github.com/RinCynar/Teigi/releases/tag/v1.0.6",
+    "tagName": "v1.1.0",
+    "name": "Teigi 1.1.0",
+    "body": "## Function\n- Audio tag editor with online matching for cover art and lyrics, with candidate selection and rate limiting.\n- Manual tag editing and batch save; metadata preserved during conversion.\n- NCM decryption support.\n- Community and feedback QQ group on the About page with one-tap copy.\n\n## Design\n- Material 3 redesign: forward-fade page transitions with spring motion, two-column settings layout on wide screens, reworked Convert, Presets, Tools, and tag editor screens.\n- Elevation-free surfaces with outline-variant borders and tonal hierarchy.\n- Responsive wide-screen layouts for Settings, Presets, and Tools.\n\n## Fix\n- Fixed see-through page transitions and opaque surface issues.\n- Fixed settings section card rendering.\n- Fixed cross-isolate race in the metadata rate limiter.",
+    "createdAt": "2026-12-06T01:34:55Z",
+    "publishedAt": "2026-12-06T02:09:38Z",
+    "htmlUrl": "https://github.com/RinCynar/Teigi/releases/tag/v1.1.0",
     "prerelease": false,
-    "assets": [
-      {
-        "name": "teigi-android-arm64-v8a.apk",
-        "size": 75238413,
-        "contentType": "application/vnd.android.package-archive",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-android-arm64-v8a.apk"
-      },
-      {
-        "name": "teigi-android-armeabi-v7a.apk",
-        "size": 96201775,
-        "contentType": "application/vnd.android.package-archive",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-android-armeabi-v7a.apk"
-      },
-      {
-        "name": "teigi-android-universal.apk",
-        "size": 193664527,
-        "contentType": "application/vnd.android.package-archive",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-android-universal.apk"
-      },
-      {
-        "name": "teigi-android-x86_64.apk",
-        "size": 79268643,
-        "contentType": "application/vnd.android.package-archive",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-android-x86_64.apk"
-      },
-      {
-        "name": "teigi-linux-x64.AppImage",
-        "size": 46352888,
-        "contentType": "application/octet-stream",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-linux-x64.AppImage"
-      },
-      {
-        "name": "teigi-linux-x64.tar.gz",
-        "size": 47498691,
-        "contentType": "application/gzip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-linux-x64.tar.gz"
-      },
-      {
-        "name": "teigi-macos-universal.dmg",
-        "size": 85747689,
-        "contentType": "application/x-apple-diskimage",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-macos-universal.dmg"
-      },
-      {
-        "name": "teigi-macos-universal.zip",
-        "size": 79656073,
-        "contentType": "application/zip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/teigi-macos-universal.zip"
-      },
-      {
-        "name": "windows-arm64-ffmpeg-release.zip",
-        "size": 78457399,
-        "contentType": "application/zip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-arm64-ffmpeg-release.zip"
-      },
-      {
-        "name": "windows-arm64-installer.exe",
-        "size": 61069846,
-        "contentType": "application/x-msdos-program",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-arm64-installer.exe"
-      },
-      {
-        "name": "windows-arm64-release.zip",
-        "size": 78432203,
-        "contentType": "application/zip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-arm64-release.zip"
-      },
-      {
-        "name": "windows-x64-ffmpeg-release.zip",
-        "size": 78457399,
-        "contentType": "application/zip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-x64-ffmpeg-release.zip"
-      },
-      {
-        "name": "windows-x64-installer.exe",
-        "size": 61069551,
-        "contentType": "application/x-msdos-program",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-x64-installer.exe"
-      },
-      {
-        "name": "windows-x64-release.zip",
-        "size": 78432202,
-        "contentType": "application/zip",
-        "browserDownloadUrl": "https://github.com/RinCynar/Teigi/releases/download/v1.0.6/windows-x64-release.zip"
-      }
-    ]
+    "assets": []
   }
 }
